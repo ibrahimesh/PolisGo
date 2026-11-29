@@ -1,7 +1,7 @@
 import { CLAIM_STATUSES } from '../../../api/types';
 import type { ClaimSortBy, ClaimStatus, ListClaimsQuery, SortDirection } from '../../../api/types';
 import { isCompleteIso } from '../../../lib/dateInput';
-import { daysSince } from '../../../lib/dates';
+import { bakuDay, daysSince } from '../../../lib/dates';
 import { CLAIM_RULES } from '../../claims/claimRules';
 
 // The adjuster's queue: everything in the URL (view, filters, sort, page), so
@@ -128,12 +128,30 @@ export function hasQueueFilters(state: QueueState): boolean {
 // Age drives priority: an open claim waiting this long is flagged.
 export const ATTENTION_DAYS = 7;
 
-export function needsAttention(
-  claim: { status: ClaimStatus; createdAt: string },
+type OpenStatus = Extract<ClaimStatus, 'Submitted' | 'UnderReview'>;
+
+export type ClaimTiming =
+  | { kind: 'waiting'; days: number; attention: boolean }
+  // The day of the latest status change (a Baku day).
+  | { kind: 'closed'; status: Exclude<ClaimStatus, OpenStatus>; day: string };
+
+// Only a claim without a decision is waiting and has an age; any other shows
+// the day it was approved, rejected, paid or withdrawn. A switch over every
+// status: a new one doesn't compile until it has a side.
+export function claimTiming(
+  claim: { status: ClaimStatus; createdAt: string; updatedAt: string },
   now: Date = new Date(),
-): boolean {
-  return (
-    (claim.status === 'Submitted' || claim.status === 'UnderReview') &&
-    daysSince(claim.createdAt, now) >= ATTENTION_DAYS
-  );
+): ClaimTiming {
+  switch (claim.status) {
+    case 'Submitted':
+    case 'UnderReview': {
+      const days = daysSince(claim.createdAt, now);
+      return { kind: 'waiting', days, attention: days >= ATTENTION_DAYS };
+    }
+    case 'Approved':
+    case 'Rejected':
+    case 'Paid':
+    case 'Withdrawn':
+      return { kind: 'closed', status: claim.status, day: bakuDay(claim.updatedAt) };
+  }
 }

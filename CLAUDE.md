@@ -335,7 +335,9 @@ React Router, TanStack Query, React Hook Form + Zod, react-i18next.
   parse them with `parseApiTime` (`lib/dates`), never `new Date(iso)`. Their
   day is `bakuDay` / `format.day`, an age is `daysSince(timestamp, now)` with
   `now` from `useNow()`, date-times (`format.dateTime`) are Baku time; never
-  `createdAt.slice(0, 10)` (ESLint refuses it). E2E: `page.clock` near
+  `createdAt.slice(0, 10)` (ESLint refuses it). A claim has an age only while
+  it is Submitted or UnderReview; `claimTiming` gives that or the closing day,
+  and is the only place that decides. E2E: `page.clock` near
   midnight, with `fileClaimAt` (`staff-baku-dates.spec.ts`).
 - The audit log's Actor filter is `ActorCombobox` (an editable combobox
   over the server staff search), kept visibly different from the page's

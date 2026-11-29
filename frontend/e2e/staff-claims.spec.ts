@@ -5,6 +5,8 @@ import {
   adminApi,
   clientWithClaim,
   expectNoHorizontalScroll,
+  fileClaimAt,
+  isoToday,
   openSession,
   seedPreferences,
   staffApi,
@@ -192,6 +194,60 @@ test.describe('Adjuster claims desk', () => {
     expect(lines[1]).toContain(user.fullName);
     expect(lines[1]).toContain('"\'=HYPERLINK(""x"",""y"")"');
   });
+
+  // Closed claims read "Waiting 275 days": only a claim that still waits for
+  // a decision has an age, on every page that lists or shows it.
+  for (const status of ['Submitted', 'UnderReview', 'Approved', 'Rejected', 'Paid', 'Withdrawn']) {
+    test(`a claim ${status}: an age only while it waits`, async ({ page }) => {
+      const { claim, session: client } = await clientWithClaim(page);
+      const admin = await adminApi(page);
+      if (status === 'Withdrawn') {
+        const path = `/api/claims/${claim.id}/withdraw`;
+        expect((await staffApi(page, client).post(path)).status()).toBe(200);
+      } else if (status !== 'Submitted') {
+        await admin.act(claim.id, 'review');
+        if (status === 'Rejected') await admin.act(claim.id, 'reject', { comment: 'Not covered.' });
+        if (status === 'Approved' || status === 'Paid')
+          await admin.act(claim.id, 'approve', { approvedAmount: 100 });
+        if (status === 'Paid')
+          expect((await admin.post(`/api/claims/${claim.id}/pay`, {})).status()).toBe(200);
+      }
+      fileClaimAt(claim.id, `${isoToday(-9)}T10:00:00`);
+
+      // An admin sees every claim, in every status.
+      await seedPreferences(page, { lang: 'en' });
+      await openSession(page, (await admin.createStaff('Admin')).session);
+      await page.goto(`/app/claims?view=all&q=${claim.claimNumber}`);
+      const row = page
+        .getByRole('row')
+        .or(page.getByRole('listitem'))
+        .filter({ hasText: claim.claimNumber })
+        .locator('visible=true');
+      await expect(row).toHaveCount(1);
+      const age = row.getByText(/^9 days/);
+      const closing = row.getByText(/^(Approved|Rejected|Paid out|Withdrawn) \d{1,2} \w{3} \d{4}$/);
+      if (status === 'Submitted' || status === 'UnderReview') {
+        await expect(age).toBeVisible();
+        await expect(closing).toHaveCount(0);
+      } else {
+        await expect(closing).toBeVisible();
+        await expect(age).toHaveCount(0);
+      }
+      await expectNoHorizontalScroll(page);
+
+      // The claim's own page: the overdue badge only while it waits.
+      await page.goto(`/app/claims/${claim.id}`);
+      const badge = page.getByText('9 days', { exact: true });
+      await expect(page.getByText(claim.claimNumber).first()).toBeVisible();
+      await expect(badge).toHaveCount(status === 'Submitted' || status === 'UnderReview' ? 1 : 0);
+
+      // The client's own list has no age at all.
+      await openSession(page, client);
+      await page.goto('/app/claims');
+      await expect(page.getByText(claim.claimNumber).locator('visible=true')).toBeVisible();
+      await expect(page.getByText(/\b9 days\b|\bWaiting\b/)).toHaveCount(0);
+    });
+  }
 
   test('works from the keyboard alone: queue, review, decision', async ({ page }) => {
     const { claim } = await clientWithClaim(page);

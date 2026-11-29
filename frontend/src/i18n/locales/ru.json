@@ -1260,23 +1260,29 @@
       "search": "Поиск",
       "searchPlaceholder": "Убыток, полис или клиент",
       "sort": {
-        "oldest": "Дольше всех ждут",
+        "oldest": "Сначала старые",
         "newest": "Сначала новые",
         "amountHigh": "Сумма: по убыванию",
         "amountLow": "Сумма: по возрастанию",
         "incidentLatest": "Событие: сначала последние",
         "number": "Номер убытка"
       },
-      "caption": "Убытки в очереди: клиент, сумма, срок ожидания и статус",
+      "caption": "Убытки в очереди: клиент, сумма, даты и статус",
       "columns": {
         "customer": "Клиент",
-        "age": "Ждёт"
+        "filed": "Заявлен"
       },
       "ageDays_zero": "Сегодня",
       "ageDays_one": "{{count}} день",
       "ageDays_few": "{{count}} дня",
       "ageDays_many": "{{count}} дней",
       "ageDays_other": "{{count}} дня",
+      "closed": {
+        "Approved": "Одобрен {{date}}",
+        "Rejected": "Отклонён {{date}}",
+        "Paid": "Выплачен {{date}}",
+        "Withdrawn": "Отозван {{date}}"
+      },
       "overdue": "ждёт неделю или дольше",
       "unassigned": "Ещё не взят",
       "noMatchTitle": "Ничего не найдено",

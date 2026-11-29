@@ -14,7 +14,7 @@ import { ErrorNotice } from '../../../components/ui/ErrorNotice';
 import { SearchIcon } from '../../../components/ui/icons';
 import { DateFilterField } from '../../../components/ui/DateFilterField';
 import { Input } from '../../../components/ui/Input';
-import { daysSince, todayIso } from '../../../lib/dates';
+import { todayIso } from '../../../lib/dates';
 import { Pagination } from '../../../components/ui/Pagination';
 import { Select } from '../../../components/ui/Select';
 import { Caption, Table, TBody, Td, Th, THead, Tr } from '../../../components/ui/Table';
@@ -28,9 +28,9 @@ import { ListSkeleton } from '../ListSkeleton';
 import { useClaimQueue, useStaffOverview } from '../queries';
 import { exportFileName } from '../saveBlob';
 import {
+  claimTiming,
   DEFAULT_QUEUE,
   hasQueueFilters,
-  needsAttention,
   QUEUE_PAGE_SIZE,
   QUEUE_SORTS,
   QUEUE_VIEWS,
@@ -268,11 +268,20 @@ function ViewNav({ state }: { state: QueueState }) {
   );
 }
 
-function Age({ claim, now }: { claim: ClaimResponse; now: Date }) {
+// How long an open claim has waited, or the day a closed one was decided.
+function Timing({ claim, now }: { claim: ClaimResponse; now: Date }) {
   const { t } = useTranslation();
-  const days = daysSince(claim.createdAt, now);
-  const label = t('staff.queue.ageDays', { count: days });
-  return needsAttention(claim, now) ? (
+  const format = useFormatters();
+  const timing = claimTiming(claim, now);
+  if (timing.kind === 'closed') {
+    return (
+      <span className="text-sm text-muted">
+        {t(`staff.queue.closed.${timing.status}`, { date: format.date(timing.day) })}
+      </span>
+    );
+  }
+  const label = t('staff.queue.ageDays', { count: timing.days });
+  return timing.attention ? (
     <Badge tone="warning">
       {label}
       <span className="sr-only">, {t('staff.queue.overdue')}</span>
@@ -297,7 +306,7 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
             <Th>{t('claims.columns.number')}</Th>
             <Th>{t('staff.queue.columns.customer')}</Th>
             <Th className="text-right">{t('claims.columns.amount')}</Th>
-            <Th>{t('staff.queue.columns.age')}</Th>
+            <Th>{t('staff.queue.columns.filed')}</Th>
             <Th>{t('claims.columns.status')}</Th>
           </Tr>
         </THead>
@@ -307,7 +316,7 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
               <Td>
                 <Link
                   to={`/app/claims/${claim.id}`}
-                  className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-current"
+                  className="font-medium whitespace-nowrap underline decoration-line-strong underline-offset-4 hover:decoration-current"
                 >
                   {claim.claimNumber}
                 </Link>
@@ -321,8 +330,8 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
                   {claim.assignedAdjusterName ?? t('staff.queue.unassigned')}
                 </span>
               </Td>
-              <Td className="text-right whitespace-nowrap">
-                {format.money(claim.claimedAmount)}
+              <Td className="text-right">
+                <span className="whitespace-nowrap">{format.money(claim.claimedAmount)}</span>
                 {claim.approvedAmount !== null && (
                   <span className="block text-sm text-muted">
                     {t('claims.approvedAmount', { amount: format.money(claim.approvedAmount) })}
@@ -330,8 +339,10 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
                 )}
               </Td>
               <Td>
-                <Age claim={claim} now={now} />
-                <span className="block text-sm text-muted">{format.day(claim.createdAt)}</span>
+                <span className="block text-sm whitespace-nowrap">
+                  {format.day(claim.createdAt)}
+                </span>
+                <Timing claim={claim} now={now} />
               </Td>
               <Td>
                 <ClaimStatusBadge status={claim.status} />
@@ -369,7 +380,7 @@ function QueueCards({ items }: { items: readonly ClaimResponse[] }) {
             {claim.assignedAdjusterName ?? t('staff.queue.unassigned')}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm tabular">
-            <Age claim={claim} now={now} />
+            <Timing claim={claim} now={now} />
             <span className="font-medium">{format.money(claim.claimedAmount)}</span>
           </div>
         </li>

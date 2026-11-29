@@ -1220,21 +1220,27 @@
       "search": "Axtarış",
       "searchPlaceholder": "Zərər, polis və ya müştəri",
       "sort": {
-        "oldest": "Ən çox gözləyənlər",
+        "oldest": "Əvvəlcə köhnələr",
         "newest": "Əvvəlcə yenilər",
         "amountHigh": "Məbləğ: çoxdan aza",
         "amountLow": "Məbləğ: azdan çoxa",
         "incidentLatest": "Hadisə: əvvəlcə sonuncular",
         "number": "Zərər nömrəsi"
       },
-      "caption": "Növbədəki zərərlər: müştəri, məbləğ, gözləmə müddəti və status",
+      "caption": "Növbədəki zərərlər: müştəri, məbləğ, tarixlər və status",
       "columns": {
         "customer": "Müştəri",
-        "age": "Gözləyir"
+        "filed": "Bildirilib"
       },
       "ageDays_zero": "Bu gün",
       "ageDays_one": "{{count}} gün",
       "ageDays_other": "{{count}} gün",
+      "closed": {
+        "Approved": "Təsdiqlənib {{date}}",
+        "Rejected": "Rədd edilib {{date}}",
+        "Paid": "Ödənilib {{date}}",
+        "Withdrawn": "Geri götürülüb {{date}}"
+      },
       "overdue": "bir həftə və ya daha çox gözləyir",
       "unassigned": "Hələ götürülməyib",
       "noMatchTitle": "Heç nə tapılmadı",

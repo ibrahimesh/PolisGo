@@ -1,7 +1,8 @@
+import { CLAIM_STATUSES } from '../../../api/types';
 import {
+  claimTiming,
   DEFAULT_QUEUE,
   hasQueueFilters,
-  needsAttention,
   readQueue,
   toQueueFilter,
   toQueueQuery,
@@ -81,29 +82,44 @@ describe('claims queue URL state', () => {
   });
 });
 
-describe('claim age', () => {
+describe('claim timing', () => {
   const now = new Date('2026-11-18T12:00:00Z');
+  const claim = (status: (typeof CLAIM_STATUSES)[number], createdAt: string) => ({
+    status,
+    createdAt,
+    updatedAt: '2026-02-25T21:30:00',
+  });
 
-  it('flags open claims a week old, never closed ones', () => {
-    expect(needsAttention({ status: 'Submitted', createdAt: '2026-11-11T12:00:00Z' }, now)).toBe(
-      true,
-    );
-    expect(needsAttention({ status: 'UnderReview', createdAt: '2026-11-12T12:00:00Z' }, now)).toBe(
-      false,
-    );
-    expect(needsAttention({ status: 'Paid', createdAt: '2026-01-01T00:00:00Z' }, now)).toBe(false);
+  // The owner's report: closed claims read "Waiting 275 days".
+  it.each(CLAIM_STATUSES)('%s either waits or is closed, never both', (status) => {
+    const timing = claimTiming(claim(status, '2026-02-16T12:00:00'), now);
+    if (status === 'Submitted' || status === 'UnderReview') {
+      expect(timing).toEqual({ kind: 'waiting', days: 275, attention: true });
+    } else {
+      // Changed at 01:30 on 26 February in Baku.
+      expect(timing).toEqual({ kind: 'closed', status, day: '2026-02-26' });
+    }
+  });
+
+  it('flags a claim that has waited a week', () => {
+    const at = (createdAt: string) => claimTiming(claim('UnderReview', createdAt), now);
+    expect(at('2026-11-11T12:00:00')).toMatchObject({ days: 7, attention: true });
+    expect(at('2026-11-12T12:00:00')).toMatchObject({ days: 6, attention: false });
+    expect(at('2026-11-18T08:00:00')).toMatchObject({ days: 0, attention: false });
   });
 
   // Filed on 18 November in Baku; a week is reached at 00:00 on the 25th
   // there, which is 20:00 UTC on the 24th.
   it.each([
-    ['2026-11-24T19:59:00Z', false],
-    ['2026-11-24T21:30:00Z', true],
-    ['2026-11-24T23:59:00Z', true],
-    ['2026-11-25T00:01:00Z', true],
-  ])('counts the week in Baku days (%s)', (clock, flagged) => {
-    expect(
-      needsAttention({ status: 'Submitted', createdAt: '2026-11-18T15:00:00' }, new Date(clock)),
-    ).toBe(flagged);
+    ['2026-11-24T19:59:00Z', 6],
+    ['2026-11-24T21:30:00Z', 7],
+    ['2026-11-24T23:59:00Z', 7],
+    ['2026-11-25T00:01:00Z', 7],
+  ])('counts the week in Baku days (%s)', (clock, days) => {
+    expect(claimTiming(claim('Submitted', '2026-11-18T15:00:00'), new Date(clock))).toEqual({
+      kind: 'waiting',
+      days,
+      attention: days >= 7,
+    });
   });
 });

@@ -159,7 +159,9 @@ helper per side and nothing else:
   built on them, so every viewer sees Baku dates and times. ESLint refuses
   `somethingAt.slice(...)`.
 - **Pages that show an age** take `now` from `useNow()`, so one left open
-  past midnight counts the new day.
+  past midnight counts the new day. A claim is *waiting*, with an age, only
+  without a decision (Submitted, UnderReview); Approved, Rejected, Paid and
+  Withdrawn show the Baku day of their last status change (`claimTiming`).
 
 Durations stay durations, measured in elapsed time: "5 min ago" and "3 h ago"
 (from a day on it counts Baku days), the 24-hour error window, token and cache
