@@ -469,7 +469,9 @@ React Router, TanStack Query, React Hook Form + Zod, react-i18next.
   are shown through `ErrorNotice`, whose Reference chip carries the server
   `traceId` (short code shown, full id in the tooltip and copied).
 - Format numbers with `useFormatters()`, not raw `Intl` — Chromium's ICU
-  lacks Azerbaijani separators and the helper fixes that.
+  lacks Azerbaijani separators and the helper fixes that. `factor` and
+  `factorPlain` (four decimals) are for pricing factors only; averages and
+  durations use `decimal` (one) with a plural unit (`decisionTime.ts`).
 - Check long RU/AZ strings on mobile (390px) before calling UI done.
 
 ### Testing

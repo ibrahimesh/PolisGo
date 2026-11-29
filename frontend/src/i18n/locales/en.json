@@ -1607,8 +1607,14 @@
         "resolution": "Average time to decide",
         "paid": "Paid out on claims"
       },
-      "hours": "{{value}} hours",
-      "days": "{{value}} days",
+      "duration": {
+        "minutes_one": "{{value}} minute",
+        "minutes_other": "{{value}} minutes",
+        "hours_one": "{{value}} hour",
+        "hours_other": "{{value}} hours",
+        "days_one": "{{value}} day",
+        "days_other": "{{value}} days"
+      },
       "trends": "Month by month",
       "charts": {
         "premium": "Premium written by month, AZN",

@@ -111,7 +111,8 @@ function HealthTiles({ health }: { health: SystemHealthResponse }) {
   const format = useFormatters();
   const db = health.database;
   const pending = db.pendingMigrations.length;
-  const bakuTime = health.serverTimeBaku.replace('T', ' ').slice(0, 16);
+  // Already Baku wall time: only its format is the reader's.
+  const bakuTime = `${format.date(health.serverTimeBaku)}, ${health.serverTimeBaku.slice(11, 16)}`;
   return (
     <TileGrid>
       <Tile

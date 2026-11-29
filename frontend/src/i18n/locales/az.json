@@ -1615,8 +1615,14 @@
         "resolution": "Qərarın orta müddəti",
         "paid": "Zərərlər üzrə ödənilib"
       },
-      "hours": "{{value}} saat",
-      "days": "{{value}} gün",
+      "duration": {
+        "minutes_one": "{{value}} dəqiqə",
+        "minutes_other": "{{value}} dəqiqə",
+        "hours_one": "{{value}} saat",
+        "hours_other": "{{value}} saat",
+        "days_one": "{{value}} gün",
+        "days_other": "{{value}} gün"
+      },
       "trends": "Aylar üzrə",
       "charts": {
         "premium": "Aylar üzrə yığılmış haqq, AZN",

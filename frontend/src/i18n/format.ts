@@ -88,11 +88,14 @@ export function useFormatters() {
       maximumFractionDigits: 4,
     });
     const integer = createNumberFormatter(lang, { maximumFractionDigits: 0 });
+    // Averages and durations: a factor's four decimals are for factors only.
+    const decimal = createNumberFormatter(lang, { maximumFractionDigits: 1 });
     return {
       amount,
       // Money always carries its currency; the API only speaks AZN today.
       money: (value: number, currency = 'AZN') => `${amount(value)} ${currency}`,
       integer,
+      decimal,
       factor: (value: number) => `×${factor(value)}`,
       factorPlain: factor,
       date: (isoDate: string) => formatIsoDate(lang, isoDate),

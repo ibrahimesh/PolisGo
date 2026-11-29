@@ -1665,8 +1665,20 @@
         "resolution": "Среднее время решения",
         "paid": "Выплачено по убыткам"
       },
-      "hours": "{{value}} ч",
-      "days": "{{value}} дн.",
+      "duration": {
+        "minutes_one": "{{value}} минута",
+        "minutes_few": "{{value}} минуты",
+        "minutes_many": "{{value}} минут",
+        "minutes_other": "{{value}} минуты",
+        "hours_one": "{{value}} час",
+        "hours_few": "{{value}} часа",
+        "hours_many": "{{value}} часов",
+        "hours_other": "{{value}} часа",
+        "days_one": "{{value}} день",
+        "days_few": "{{value}} дня",
+        "days_many": "{{value}} дней",
+        "days_other": "{{value}} дня"
+      },
       "trends": "По месяцам",
       "charts": {
         "premium": "Собранная премия по месяцам, AZN",
