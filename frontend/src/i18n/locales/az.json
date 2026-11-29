@@ -1218,7 +1218,7 @@
       },
       "filters": "Növbədə axtarış və sıralama",
       "search": "Axtarış",
-      "searchPlaceholder": "Zərər və ya polis nömrəsi, müştərinin adı",
+      "searchPlaceholder": "Zərər, polis və ya müştəri",
       "sort": {
         "oldest": "Ən çox gözləyənlər",
         "newest": "Əvvəlcə yenilər",

@@ -1218,7 +1218,7 @@
       },
       "filters": "Search and sort the queue",
       "search": "Search",
-      "searchPlaceholder": "Claim or policy number, customer name",
+      "searchPlaceholder": "Claim, policy or customer",
       "sort": {
         "oldest": "Waiting longest first",
         "newest": "Newest first",

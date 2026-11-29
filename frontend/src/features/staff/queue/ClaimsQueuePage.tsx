@@ -87,26 +87,30 @@ export function ClaimsQueuePage() {
           event.preventDefault();
           update({ search: searchText });
         }}
+        // The search has a row of its own and the sort the widest column: five
+        // fields in one row clipped their own text, in every language, up to 1440.
         className={cx(
           'grid gap-4 md:grid-cols-2',
           state.view === 'all'
-            ? 'xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]'
-            : 'xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]',
+            ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]'
+            : 'xl:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]',
         )}
       >
-        <Input
-          label={t('staff.queue.search')}
-          type="search"
-          value={searchText}
-          maxLength={CLAIM_RULES.maxSearch}
-          placeholder={t('staff.queue.searchPlaceholder')}
-          onChange={(event) => setSearchText(event.target.value)}
-          trailing={
-            <span className="grid size-10 place-items-center text-muted" aria-hidden="true">
-              <SearchIcon />
-            </span>
-          }
-        />
+        <div className="col-span-full">
+          <Input
+            label={t('staff.queue.search')}
+            type="search"
+            value={searchText}
+            maxLength={CLAIM_RULES.maxSearch}
+            placeholder={t('staff.queue.searchPlaceholder')}
+            onChange={(event) => setSearchText(event.target.value)}
+            trailing={
+              <span className="grid size-10 place-items-center text-muted" aria-hidden="true">
+                <SearchIcon />
+              </span>
+            }
+          />
+        </div>
         {state.view === 'all' && (
           <Select
             label={t('claims.status')}
@@ -121,15 +125,17 @@ export function ClaimsQueuePage() {
             ]}
           />
         )}
-        <Select
-          label={t('claims.sort')}
-          value={state.sort}
-          onChange={(event) => update({ sort: event.target.value as QueueState['sort'] })}
-          options={QUEUE_SORTS.map((option) => ({
-            value: option.id,
-            label: t(`staff.queue.sort.${option.id}`),
-          }))}
-        />
+        <div className={state.view === 'all' ? undefined : 'md:col-span-2 xl:col-span-1'}>
+          <Select
+            label={t('claims.sort')}
+            value={state.sort}
+            onChange={(event) => update({ sort: event.target.value as QueueState['sort'] })}
+            options={QUEUE_SORTS.map((option) => ({
+              value: option.id,
+              label: t(`staff.queue.sort.${option.id}`),
+            }))}
+          />
+        </div>
         <DateFilterField
           id="queue-from"
           label={t('staff.queue.incidentFrom')}
@@ -310,9 +316,7 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
                 </span>
               </Td>
               <Td>
-                <span className="block max-w-56 truncate" title={claim.customerName}>
-                  {claim.customerName}
-                </span>
+                <span className="block break-words">{claim.customerName}</span>
                 <span className="block text-sm text-muted">
                   {claim.assignedAdjusterName ?? t('staff.queue.unassigned')}
                 </span>
