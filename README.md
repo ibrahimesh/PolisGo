@@ -254,7 +254,9 @@ frontend/                  React SPA, Playwright e2e, DESIGN.md
   ([BusinessCalendar.cs](src/PolisGo.Application/Common/BusinessCalendar.cs),
   from the injected `TimeProvider`) and in the SPA (`todayIso`), not UTC:
   between 00:00 and 04:00 in Baku the UTC date is still yesterday. Timestamps
-  stay UTC; the API refuses to start without time zone data.
+  stay UTC; every day, age, "last N days" and month bucket taken from them is
+  Baku's (ADR-003 in `docs/DECISIONS.md`), and date-times show Baku time. The
+  API refuses to start without time zone data.
 - **Certificates rendered in the browser** with pdf-lib + fontkit (MIT) and
   the app's own fonts (OFL), so they come out in the user's language with no
   server-side translation. The code loads only on Download.

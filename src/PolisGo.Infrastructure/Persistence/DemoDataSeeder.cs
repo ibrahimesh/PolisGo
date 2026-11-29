@@ -396,7 +396,7 @@ public static class DemoDataSeeder
             var claim = new Claim
             {
                 Id = Guid.NewGuid(),
-                ClaimNumber = $"CL-{filed.Year}-DEMO{++_claimSeq:0000}",
+                ClaimNumber = $"CL-{BusinessCalendar.DateOfUtc(filed).Year}-DEMO{++_claimSeq:0000}",
                 PolicyId = policy.Id,
                 IncidentDate = incident,
                 IncidentType = type,

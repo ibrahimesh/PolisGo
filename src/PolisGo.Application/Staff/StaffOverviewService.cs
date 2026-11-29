@@ -40,16 +40,16 @@ public class StaffOverviewService : IStaffOverviewService
         var role = _currentUser.Role;
 
         var claims = role is UserRole.Adjuster or UserRole.Admin
-            ? await ClaimsDeskAsync(now, cancellationToken)
+            ? await ClaimsDeskAsync(cancellationToken)
             : null;
         var sales = role is UserRole.Agent or UserRole.Admin
-            ? await SalesAsync(now, cancellationToken)
+            ? await SalesAsync(cancellationToken)
             : null;
 
         return new StaffOverviewResponse(now, Tariff.Currency, claims, sales);
     }
 
-    private async Task<ClaimsDeskSummary> ClaimsDeskAsync(DateTime now, CancellationToken ct)
+    private async Task<ClaimsDeskSummary> ClaimsDeskAsync(CancellationToken ct)
     {
         var visible = ClaimAccess.VisibleTo(_db.Claims.AsNoTracking(), _currentUser);
 
@@ -65,7 +65,7 @@ public class StaffOverviewService : IStaffOverviewService
 
         // Decisions are history rows; the claim itself may have moved on
         // (Approved -> Paid) since.
-        var since = now.AddDays(-WindowDays);
+        var since = BusinessCalendar.WindowStartUtc(_clock, WindowDays);
         var decisions = _db.ClaimStatusHistory.AsNoTracking()
             .Where(h => h.ToStatus == ClaimStatus.Approved || h.ToStatus == ClaimStatus.Rejected)
             .Where(h => visible.Any(c => c.Id == h.ClaimId));
@@ -98,10 +98,10 @@ public class StaffOverviewService : IStaffOverviewService
             RecentDecisions: recent);
     }
 
-    private async Task<SalesSummary> SalesAsync(DateTime now, CancellationToken ct)
+    private async Task<SalesSummary> SalesAsync(CancellationToken ct)
     {
         var today = BusinessCalendar.Today(_clock);
-        var since = now.AddDays(-WindowDays);
+        var since = BusinessCalendar.WindowStartUtc(_clock, WindowDays);
         // Sales are what the caller sold (an Admin: everything), not every
         // policy they can read: an agent also reads their book's other cover.
         var policies = PolicyAccess.VisibleTo(_db.Policies.AsNoTracking(), _currentUser);

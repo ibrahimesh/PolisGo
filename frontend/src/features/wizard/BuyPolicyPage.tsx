@@ -10,10 +10,10 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { ButtonLink } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
-import { todayIso, tomorrowIso } from '../../lib/dates';
+import { tomorrowIso } from '../../lib/dates';
 import { CabinetSkeleton } from '../cabinet/CabinetSkeleton';
 import { cabinetKeys, useInvalidateCabinet, useVehicles } from '../cabinet/queries';
-import { addDays, termMonths } from '../policies/policyDates';
+import { addDays, isPayableDraft, termMonths } from '../policies/policyDates';
 import { CoverStep } from './CoverStep';
 import { DoneStep } from './DoneStep';
 import { PaymentStep } from './PaymentStep';
@@ -105,7 +105,7 @@ function prefillState(detail: PolicyDetailResponse, mode: 'renew' | 'draft'): Wi
   if (mode === 'draft') {
     // A draft whose start date has come can no longer be paid (cover starts
     // tomorrow at the earliest).
-    if (policy.status !== 'Draft' || policy.startDate <= todayIso()) return null;
+    if (!isPayableDraft(policy)) return null;
     return {
       ...initialState(values),
       step: 'payment',

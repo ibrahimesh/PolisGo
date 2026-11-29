@@ -7,11 +7,12 @@ import { Button, ButtonLink } from '../../components/ui/Button';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useFormatters } from '../../i18n/format';
+import { daysSince } from '../../lib/dates';
+import { useNow } from '../../lib/hooks';
 import { ClaimStatusBadge } from '../claims/ClaimStatusBadge';
 import { PolicyStatusBadge } from '../policies/PolicyStatusBadge';
 import { useProductName } from '../policies/useProductName';
 import { useStaffOverview } from './queries';
-import { ageInDays } from './queue/queueParams';
 import { writeQueue, DEFAULT_QUEUE } from './queue/queueParams';
 import type { QueueView } from './queue/queueParams';
 import { SalesSummaryTiles } from './sales/SalesSummaryTiles';
@@ -65,6 +66,7 @@ const queueLink = (view: QueueView) =>
 function ClaimsDesk({ desk }: { desk: ClaimsDeskSummary }) {
   const { t } = useTranslation();
   const format = useFormatters();
+  const now = new Date(useNow());
   const tiles = [
     { id: 'waiting', value: desk.waitingForReview, to: queueLink('waiting') },
     { id: 'inReview', value: desk.inReview, to: queueLink('mine') },
@@ -82,7 +84,7 @@ function ClaimsDesk({ desk }: { desk: ClaimsDeskSummary }) {
           <p className="text-muted">
             {desk.oldestWaitingSince
               ? t('staff.overview.oldestWaiting', {
-                  count: ageInDays(desk.oldestWaitingSince),
+                  count: daysSince(desk.oldestWaitingSince, now),
                 })
               : t('staff.overview.queueClear')}
           </p>

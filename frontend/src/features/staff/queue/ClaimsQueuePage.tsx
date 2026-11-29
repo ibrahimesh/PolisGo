@@ -14,12 +14,12 @@ import { ErrorNotice } from '../../../components/ui/ErrorNotice';
 import { SearchIcon } from '../../../components/ui/icons';
 import { DateFilterField } from '../../../components/ui/DateFilterField';
 import { Input } from '../../../components/ui/Input';
-import { todayIso } from '../../../lib/dates';
+import { daysSince, todayIso } from '../../../lib/dates';
 import { Pagination } from '../../../components/ui/Pagination';
 import { Select } from '../../../components/ui/Select';
 import { Caption, Table, TBody, Td, Th, THead, Tr } from '../../../components/ui/Table';
 import { useFormatters } from '../../../i18n/format';
-import { useDebouncedValue } from '../../../lib/hooks';
+import { useDebouncedValue, useNow } from '../../../lib/hooks';
 import { ClaimStatusBadge } from '../../claims/ClaimStatusBadge';
 import { CLAIM_RULES } from '../../claims/claimRules';
 import { useProductName } from '../../policies/useProductName';
@@ -28,7 +28,6 @@ import { ListSkeleton } from '../ListSkeleton';
 import { useClaimQueue, useStaffOverview } from '../queries';
 import { exportFileName } from '../saveBlob';
 import {
-  ageInDays,
   DEFAULT_QUEUE,
   hasQueueFilters,
   needsAttention,
@@ -263,11 +262,11 @@ function ViewNav({ state }: { state: QueueState }) {
   );
 }
 
-function Age({ claim }: { claim: ClaimResponse }) {
+function Age({ claim, now }: { claim: ClaimResponse; now: Date }) {
   const { t } = useTranslation();
-  const days = ageInDays(claim.createdAt);
+  const days = daysSince(claim.createdAt, now);
   const label = t('staff.queue.ageDays', { count: days });
-  return needsAttention(claim) ? (
+  return needsAttention(claim, now) ? (
     <Badge tone="warning">
       {label}
       <span className="sr-only">, {t('staff.queue.overdue')}</span>
@@ -281,6 +280,8 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
   const { t } = useTranslation();
   const format = useFormatters();
   const product = useProductName();
+  // Re-read every minute: a page left open past midnight counts the new day.
+  const now = new Date(useNow());
   return (
     <div className="hidden md:block">
       <Table>
@@ -325,10 +326,8 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
                 )}
               </Td>
               <Td>
-                <Age claim={claim} />
-                <span className="block text-sm text-muted">
-                  {format.date(claim.createdAt.slice(0, 10))}
-                </span>
+                <Age claim={claim} now={now} />
+                <span className="block text-sm text-muted">{format.day(claim.createdAt)}</span>
               </Td>
               <Td>
                 <ClaimStatusBadge status={claim.status} />
@@ -346,6 +345,7 @@ function QueueCards({ items }: { items: readonly ClaimResponse[] }) {
   const { t } = useTranslation();
   const format = useFormatters();
   const product = useProductName();
+  const now = new Date(useNow());
   return (
     <ul className="stagger divide-y divide-line border-y border-line md:hidden">
       {items.map((claim) => (
@@ -365,7 +365,7 @@ function QueueCards({ items }: { items: readonly ClaimResponse[] }) {
             {claim.assignedAdjusterName ?? t('staff.queue.unassigned')}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm tabular">
-            <Age claim={claim} />
+            <Age claim={claim} now={now} />
             <span className="font-medium">{format.money(claim.claimedAmount)}</span>
           </div>
         </li>

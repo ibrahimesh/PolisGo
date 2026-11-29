@@ -62,7 +62,7 @@ public class CabinetService : ICabinetService
             .Select(p => new { p.Id, p.PolicyNumber, p.PolicyType.Code, p.EndDate })
             .FirstOrDefaultAsync(cancellationToken);
 
-        var yearAgo = UtcNow.AddMonths(-12);
+        var yearAgo = BusinessCalendar.StartOfDayUtc(today.AddMonths(-12));
         var paid = await _db.Payments.AsNoTracking()
             .Where(pay => pay.Policy.CustomerId == customerId
                 && pay.Status == PaymentStatus.Completed
@@ -128,7 +128,7 @@ public class CabinetService : ICabinetService
     {
         var customerId = CustomerId;
         var userId = _currentUser.UserId;
-        var since = UtcNow.AddDays(-ClaimUpdateWindowDays);
+        var since = BusinessCalendar.WindowStartUtc(_clock, ClaimUpdateWindowDays);
 
         // Scalar subqueries per claim (not a nested object) so the query
         // translates the same way on SQL Server and SQLite.

@@ -209,7 +209,20 @@ export function isoToday(offsetDays = 0): string {
 export function startCoverEarlier(policyId: string, days: number) {
   if (!/^[0-9a-f-]{36}$/i.test(policyId) || !Number.isInteger(days))
     throw new Error('bad arguments');
-  const sql = `UPDATE Policies SET StartDate = DATEADD(day, -${days}, StartDate), EndDate = DATEADD(day, -${days}, EndDate) WHERE Id = '${policyId}'`;
+  runSql(
+    `UPDATE Policies SET StartDate = DATEADD(day, -${days}, StartDate), EndDate = DATEADD(day, -${days}, EndDate) WHERE Id = '${policyId}'`,
+  );
+}
+
+// Moves a claim's filing to a UTC instant ("2026-11-25T21:30:00"): the API
+// files at the server's own clock, which a test can't set.
+export function fileClaimAt(claimId: string, utc: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(claimId) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(utc))
+    throw new Error('bad arguments');
+  runSql(`UPDATE Claims SET CreatedAt = '${utc}' WHERE Id = '${claimId}'`);
+}
+
+function runSql(sql: string) {
   execFileSync(
     'docker',
     [

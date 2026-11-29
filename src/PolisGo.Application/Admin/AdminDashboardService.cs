@@ -17,8 +17,8 @@ public interface IAdminDashboardService
 }
 
 // The admin dashboard for a date range (inclusive Baku days). Every figure is
-// a database aggregate; months are grouped by Year/Month parts, which both
-// providers translate. One snapshot per range is cached briefly and shared by
+// a database aggregate; months are grouped by the Baku Year/Month parts, which
+// both providers translate. One snapshot per range is cached briefly and shared by
 // all admins, like /api/admin/stats.
 public class AdminDashboardService : IAdminDashboardService
 {
@@ -42,8 +42,7 @@ public class AdminDashboardService : IAdminDashboardService
     {
         AdminValidation.EnsureInRange(from, to);
         var now = _clock.GetUtcNow().UtcDateTime;
-        // The default period ends on today's business date (Baku); the
-        // figures themselves are grouped by their UTC timestamps.
+        // The default period ends on today's business date (Baku).
         var today = BusinessCalendar.Today(_clock);
         var end = to ?? today;
         // Default: the last twelve calendar months, this one included.
@@ -67,8 +66,8 @@ public class AdminDashboardService : IAdminDashboardService
     private async Task<AdminDashboardResponse> ComputeAsync(
         DateOnly start, DateOnly end, DateTime now, CancellationToken ct)
     {
-        // The range is in Baku days; the monthly buckets below still group by
-        // the timestamps' UTC month (a 4-hour difference at month ends).
+        // The range is in Baku days and the buckets in Baku months, so every
+        // row in the range lands in one of its months.
         var from = BusinessCalendar.StartOfDayUtc(start);
         var before = BusinessCalendar.StartOfDayUtc(end.AddDays(1));
 
@@ -78,15 +77,27 @@ public class AdminDashboardService : IAdminDashboardService
         var claims = _db.Claims.AsNoTracking().Where(c => c.CreatedAt >= from && c.CreatedAt < before);
 
         var policiesByMonth = await policies
-            .GroupBy(p => new { p.CreatedAt.Year, p.CreatedAt.Month })
+            .GroupBy(p => new
+            {
+                p.CreatedAt.AddHours(BusinessCalendar.UtcOffsetHours).Year,
+                p.CreatedAt.AddHours(BusinessCalendar.UtcOffsetHours).Month
+            })
             .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
             .ToListAsync(ct);
         var premiumByMonth = await payments
-            .GroupBy(p => new { p.PaidAt.Year, p.PaidAt.Month })
+            .GroupBy(p => new
+            {
+                p.PaidAt.AddHours(BusinessCalendar.UtcOffsetHours).Year,
+                p.PaidAt.AddHours(BusinessCalendar.UtcOffsetHours).Month
+            })
             .Select(g => new { g.Key.Year, g.Key.Month, Sum = g.Sum(p => p.Amount) })
             .ToListAsync(ct);
         var claimsByMonth = await claims
-            .GroupBy(c => new { c.CreatedAt.Year, c.CreatedAt.Month })
+            .GroupBy(c => new
+            {
+                c.CreatedAt.AddHours(BusinessCalendar.UtcOffsetHours).Year,
+                c.CreatedAt.AddHours(BusinessCalendar.UtcOffsetHours).Month
+            })
             .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
             .ToListAsync(ct);
 

@@ -8,16 +8,42 @@ export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 // and 04:00 there the UTC date is still yesterday.
 export const BUSINESS_TIME_ZONE = 'Asia/Baku';
 
-const businessDate = new Intl.DateTimeFormat('en-CA', {
+const businessClock = new Intl.DateTimeFormat('en-CA', {
   timeZone: BUSINESS_TIME_ZONE,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 });
 
+// An instant as a Baku calendar day and clock time. Every day, age and "N
+// days ago" in the app is derived from this (ADR-003).
+export function bakuParts(instant: Date): { date: string; time: string } {
+  const p = Object.fromEntries(businessClock.formatToParts(instant).map((x) => [x.type, x.value]));
+  return {
+    date: `${p.year ?? ''}-${p.month ?? ''}-${p.day ?? ''}`,
+    time: `${p.hour ?? ''}:${p.minute ?? ''}`,
+  };
+}
+
 export function todayIso(now: Date = new Date()): string {
-  const parts = Object.fromEntries(businessDate.formatToParts(now).map((p) => [p.type, p.value]));
-  return `${parts.year ?? ''}-${parts.month ?? ''}-${parts.day ?? ''}`;
+  return bakuParts(now).date;
+}
+
+// The Baku day an API timestamp (UTC) falls on. Never slice the string: from
+// 20:00 UTC that is yesterday's date.
+export function bakuDay(timestamp: string): string {
+  return todayIso(parseApiTime(timestamp));
+}
+
+// Whole Baku calendar days from an API timestamp to now: 0 today, 1
+// yesterday, however many hours that is. Never negative (clock skew).
+export function daysSince(timestamp: string, now: Date = new Date()): number {
+  const from = Date.parse(`${bakuDay(timestamp)}T00:00:00Z`);
+  const to = Date.parse(`${todayIso(now)}T00:00:00Z`);
+  return Math.max(0, Math.round((to - from) / 86_400_000));
 }
 
 // The earliest start of new cover (PolicyValidation.StartDateTooEarly).

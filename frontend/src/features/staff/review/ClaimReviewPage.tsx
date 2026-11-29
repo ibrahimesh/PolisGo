@@ -20,7 +20,9 @@ import { ClaimTimeline } from '../../claims/ClaimTimeline';
 import { useProductName } from '../../policies/useProductName';
 import { rolesFor } from '../../workspace/sections';
 import { useStaffClaim } from '../queries';
-import { ageInDays, needsAttention } from '../queue/queueParams';
+import { daysSince } from '../../../lib/dates';
+import { useNow } from '../../../lib/hooks';
+import { needsAttention } from '../queue/queueParams';
 import { DecisionPanel } from './DecisionPanel';
 import { emptyDraft } from './decisionSchema';
 import type { DecisionDraft } from './decisionSchema';
@@ -110,6 +112,7 @@ function Review({
   const product = useProductName();
   const invalidate = useInvalidateCabinet();
   const { claim, policy, customer } = detail;
+  const now = new Date(useNow());
   // Kept here, not in the form: a reload after a conflict must not lose it.
   const [draft, setDraft] = useState<DecisionDraft>(() => emptyDraft(claim.claimedAmount));
 
@@ -137,9 +140,9 @@ function Review({
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-paper-line pb-5">
               <p className="font-serif text-xl break-all tabular">{claim.claimNumber}</p>
               <div className="flex flex-wrap gap-2">
-                {needsAttention(claim) && (
+                {needsAttention(claim, now) && (
                   <Badge tone="paper">
-                    {t('staff.queue.ageDays', { count: ageInDays(claim.createdAt) })}
+                    {t('staff.queue.ageDays', { count: daysSince(claim.createdAt, now) })}
                   </Badge>
                 )}
                 <ClaimStatusBadge status={claim.status} onPaper />

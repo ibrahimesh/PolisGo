@@ -19,11 +19,13 @@ public class ClaimsController : ControllerBase
 {
     private readonly IClaimService _claims;
     private readonly IClaimDocumentService _documents;
+    private readonly TimeProvider _clock;
 
-    public ClaimsController(IClaimService claims, IClaimDocumentService documents)
+    public ClaimsController(IClaimService claims, IClaimDocumentService documents, TimeProvider clock)
     {
         _claims = claims;
         _documents = documents;
+        _clock = clock;
     }
 
     /// <summary>
@@ -130,7 +132,7 @@ public class ClaimsController : ControllerBase
             new ListClaimsFilter(status, assignedToMe, from, to, 1, ExportLimits.MaxRows, open, search, sortBy, sortDir),
             cancellationToken);
         return File(CsvExports.Claims(claims), "text/csv; charset=utf-8",
-            $"claims-{DateTime.UtcNow:yyyy-MM-dd}.csv");
+            $"claims-{BusinessCalendar.Today(_clock):yyyy-MM-dd}.csv");
     }
 
     /// <summary>

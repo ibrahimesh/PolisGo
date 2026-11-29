@@ -76,7 +76,7 @@ public class AdminStatsService : IAdminStatsService
         var totalCustomers = await _db.Customers.CountAsync(ct);
 
         var (resolvedCount, averageHours) = await ResolutionAsync(ct);
-        var monthly = await MonthlyAsync(now, ct);
+        var monthly = await MonthlyAsync(today, ct);
 
         return new AdminStatsResponse(
             GeneratedAt: now,
@@ -130,26 +130,35 @@ public class AdminStatsService : IAdminStatsService
                    + d.DayOfYear) * 1440)
                  + d.Hour * 60 + d.Minute);
 
-    private async Task<IReadOnlyList<MonthlyActivity>> MonthlyAsync(DateTime now, CancellationToken ct)
+    private async Task<IReadOnlyList<MonthlyActivity>> MonthlyAsync(DateOnly today, CancellationToken ct)
     {
-        var currentMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var windowStart = currentMonth.AddMonths(-(MonthsOfHistory - 1));
+        // Baku months (BusinessCalendar), like the admin dashboard.
+        var firstMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-(MonthsOfHistory - 1));
+        var windowStart = BusinessCalendar.StartOfDayUtc(firstMonth);
 
         var policies = await _db.Policies.AsNoTracking()
             .Where(p => p.CreatedAt >= windowStart)
-            .GroupBy(p => new { p.CreatedAt.Year, p.CreatedAt.Month })
+            .GroupBy(p => new
+            {
+                p.CreatedAt.AddHours(BusinessCalendar.UtcOffsetHours).Year,
+                p.CreatedAt.AddHours(BusinessCalendar.UtcOffsetHours).Month
+            })
             .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
             .ToListAsync(ct);
 
         var claims = await _db.Claims.AsNoTracking()
             .Where(c => c.CreatedAt >= windowStart)
-            .GroupBy(c => new { c.CreatedAt.Year, c.CreatedAt.Month })
+            .GroupBy(c => new
+            {
+                c.CreatedAt.AddHours(BusinessCalendar.UtcOffsetHours).Year,
+                c.CreatedAt.AddHours(BusinessCalendar.UtcOffsetHours).Month
+            })
             .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
             .ToListAsync(ct);
 
         // At most 12 grouped rows per side: zero-fill the gaps in memory.
         return Enumerable.Range(0, MonthsOfHistory)
-            .Select(i => windowStart.AddMonths(i))
+            .Select(i => firstMonth.AddMonths(i))
             .Select(m => new MonthlyActivity(
                 m.Year,
                 m.Month,

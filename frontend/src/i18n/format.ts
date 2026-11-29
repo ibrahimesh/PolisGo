@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { INTL_LOCALE, isLanguage } from '.';
-import { parseApiTime } from '../lib/dates';
+import { bakuDay, bakuParts, parseApiTime } from '../lib/dates';
 import type { Language } from '.';
 
 // Chromium ships trimmed ICU data without Azerbaijani number symbols, so
@@ -64,12 +64,13 @@ export function formatIsoDate(lang: Language, isoDate: string): string {
   return lang === 'en' ? `${d} ${EN_MONTHS[m - 1] ?? ''} ${y}` : `${pad(d)}.${pad(m)}.${y}`;
 }
 
-// ISO date-time (C# DateTime, UTC): shown in the viewer's local time.
+// ISO date-time (C# DateTime, UTC): shown in Baku time for every viewer, so
+// its day is the same one lists and ages count.
 export function formatDateTime(lang: Language, iso: string): string {
   const date = parseApiTime(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  return `${formatIsoDate(lang, day)}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const baku = bakuParts(date);
+  return `${formatIsoDate(lang, baku.date)}, ${baku.time}`;
 }
 
 export function useFormatters() {
@@ -96,6 +97,8 @@ export function useFormatters() {
       factorPlain: factor,
       date: (isoDate: string) => formatIsoDate(lang, isoDate),
       dateTime: (iso: string) => formatDateTime(lang, iso),
+      // The Baku day of a timestamp, without the time.
+      day: (timestamp: string) => formatIsoDate(lang, bakuDay(timestamp)),
     };
   }, [lang]);
 }

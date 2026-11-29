@@ -1,3 +1,6 @@
+import type { PolicyStatus } from '../../api/types';
+import { todayIso } from '../../lib/dates';
+
 // Policies run from startDate to endDate inclusive, where
 // endDate = startDate.AddMonths(N) - 1 day (PolicyService). Recover N: the
 // day after the end is N calendar months after the start. AddMonths clamps
@@ -6,6 +9,15 @@ export function termMonths(startDate: string, endDate: string): number {
   const [sy, sm] = startDate.split('-').map(Number) as [number, number];
   const [ey, em] = addDays(endDate, 1).split('-').map(Number) as [number, number];
   return Math.max((ey - sy) * 12 + (em - sm), 1);
+}
+
+// A draft can be paid until the day before its cover starts (cover starts
+// tomorrow at the earliest: PolicyValidation.DraftStartPassed).
+export function isPayableDraft(
+  policy: { status: PolicyStatus; startDate: string },
+  today: string = todayIso(),
+): boolean {
+  return policy.status === 'Draft' && policy.startDate > today;
 }
 
 // "YYYY-MM-DD" n days after the given date, without timezone drift.

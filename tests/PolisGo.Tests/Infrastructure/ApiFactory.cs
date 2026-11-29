@@ -26,6 +26,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     private const string JwtSecret = "integration-tests-signing-key-at-least-32-chars";
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
+    // Set it to pin "now" for the whole host (business dates near midnight).
+    public TimeProvider? Clock { get; init; }
+
     public ApiFactory()
     {
         _connection.Open();
@@ -54,6 +57,12 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(o => o.UseSqlite(_connection));
+
+            if (Clock is { } clock)
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton(clock);
+            }
 
             // Background services share the one in-memory SQLite connection,
             // which isn't safe to use from two threads: tests drain the error

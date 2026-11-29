@@ -18,10 +18,12 @@ namespace PolisGo.Api.Controllers;
 public class PoliciesController : ControllerBase
 {
     private readonly IPolicyService _policies;
+    private readonly TimeProvider _clock;
 
-    public PoliciesController(IPolicyService policies)
+    public PoliciesController(IPolicyService policies, TimeProvider clock)
     {
         _policies = policies;
+        _clock = clock;
     }
 
     /// <summary>
@@ -145,7 +147,7 @@ public class PoliciesController : ControllerBase
         var policies = await _policies.ExportAsync(
             new ListPoliciesQuery(status, type, search, sortBy, sortDir, AgentId: agentId), cancellationToken);
         return File(CsvExports.Policies(policies), "text/csv; charset=utf-8",
-            $"policies-{DateTime.UtcNow:yyyy-MM-dd}.csv");
+            $"policies-{BusinessCalendar.Today(_clock):yyyy-MM-dd}.csv");
     }
 
     /// <summary>

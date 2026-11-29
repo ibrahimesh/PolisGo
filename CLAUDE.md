@@ -150,10 +150,15 @@ every change in this repo.
 - **Business dates are Baku dates.** "Today", start/end, incident, birth and
   licence dates come from `BusinessCalendar.Today(clock)` (`Asia/Baku`, with
   the injected `TimeProvider`), never `DateTime.UtcNow.Date`; the SPA's
-  `todayIso()` matches. Timestamps (`CreatedAt`, `PaidAt`, history) stay UTC;
-  the admin dashboard and audit day filters are Baku days
-  (`BusinessCalendar.StartOfDayUtc`), and the dashboard's monthly buckets
-  group by the timestamps' UTC month. The API logs the zone at
+  `todayIso()` matches. Timestamps (`CreatedAt`, `PaidAt`, history) stay UTC instants,
+  and turning one into a day has one rule (ADR-003): the calendar day in
+  Baku. Server: day filters through `BusinessCalendar.StartOfDayUtc`, "last
+  N days" through `WindowStartUtc`, month buckets on
+  `column.AddHours(BusinessCalendar.UtcOffsetHours)`, `DateOfUtc` for one
+  value; never `timestamp.Date`/`.Year`/`.Month`. Durations (24-hour
+  windows, retention, token lifetimes) stay elapsed time. Test around 20:00
+  UTC (Baku midnight) and 00:00 UTC with a `FakeClock` (`ApiFactory.Clock`
+  pins it for HTTP tests). The API logs the zone at
   startup and refuses to start without time zone data (the aspnet image
   ships `tzdata`).
 - **Cover starts tomorrow at the earliest** (`StartDateTooEarly`), and a
@@ -327,7 +332,11 @@ React Router, TanStack Query, React Hook Form + Zod, react-i18next.
   unless a test sets `localStorage['polisgo.e2e.reporter']='on'`. A 5xx with
   a server trace id is not reported again (the API has it).
 - API timestamps are UTC without a "Z" (EF reads them back without a kind):
-  parse them with `parseApiTime` (`lib/dates`), never `new Date(iso)`.
+  parse them with `parseApiTime` (`lib/dates`), never `new Date(iso)`. Their
+  day is `bakuDay` / `format.day`, an age is `daysSince(timestamp, now)` with
+  `now` from `useNow()`, date-times (`format.dateTime`) are Baku time; never
+  `createdAt.slice(0, 10)` (ESLint refuses it). E2E: `page.clock` near
+  midnight, with `fileClaimAt` (`staff-baku-dates.spec.ts`).
 - The audit log's Actor filter is `ActorCombobox` (an editable combobox
   over the server staff search), kept visibly different from the page's
   one free-text search. List pages that sync filters to the URL build each

@@ -1,5 +1,4 @@
 import {
-  ageInDays,
   DEFAULT_QUEUE,
   hasQueueFilters,
   needsAttention,
@@ -85,12 +84,6 @@ describe('claims queue URL state', () => {
 describe('claim age', () => {
   const now = new Date('2026-11-18T12:00:00Z');
 
-  it('counts whole days', () => {
-    expect(ageInDays('2026-11-18T08:00:00Z', now)).toBe(0);
-    expect(ageInDays('2026-11-11T12:00:00Z', now)).toBe(7);
-    expect(ageInDays('2026-11-19T12:00:00Z', now)).toBe(0);
-  });
-
   it('flags open claims a week old, never closed ones', () => {
     expect(needsAttention({ status: 'Submitted', createdAt: '2026-11-11T12:00:00Z' }, now)).toBe(
       true,
@@ -99,5 +92,18 @@ describe('claim age', () => {
       false,
     );
     expect(needsAttention({ status: 'Paid', createdAt: '2026-01-01T00:00:00Z' }, now)).toBe(false);
+  });
+
+  // Filed on 18 November in Baku; a week is reached at 00:00 on the 25th
+  // there, which is 20:00 UTC on the 24th.
+  it.each([
+    ['2026-11-24T19:59:00Z', false],
+    ['2026-11-24T21:30:00Z', true],
+    ['2026-11-24T23:59:00Z', true],
+    ['2026-11-25T00:01:00Z', true],
+  ])('counts the week in Baku days (%s)', (clock, flagged) => {
+    expect(
+      needsAttention({ status: 'Submitted', createdAt: '2026-11-18T15:00:00' }, new Date(clock)),
+    ).toBe(flagged);
   });
 });

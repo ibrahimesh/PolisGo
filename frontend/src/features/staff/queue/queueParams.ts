@@ -1,7 +1,7 @@
 import { CLAIM_STATUSES } from '../../../api/types';
 import type { ClaimSortBy, ClaimStatus, ListClaimsQuery, SortDirection } from '../../../api/types';
 import { isCompleteIso } from '../../../lib/dateInput';
-import { parseApiTime } from '../../../lib/dates';
+import { daysSince } from '../../../lib/dates';
 import { CLAIM_RULES } from '../../claims/claimRules';
 
 // The adjuster's queue: everything in the URL (view, filters, sort, page), so
@@ -127,11 +127,6 @@ export function hasQueueFilters(state: QueueState): boolean {
 
 // Age drives priority: an open claim waiting this long is flagged.
 export const ATTENTION_DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export function ageInDays(since: string, now: Date = new Date()): number {
-  return Math.max(0, Math.floor((now.getTime() - parseApiTime(since).getTime()) / DAY_MS));
-}
 
 export function needsAttention(
   claim: { status: ClaimStatus; createdAt: string },
@@ -139,6 +134,6 @@ export function needsAttention(
 ): boolean {
   return (
     (claim.status === 'Submitted' || claim.status === 'UnderReview') &&
-    ageInDays(claim.createdAt, now) >= ATTENTION_DAYS
+    daysSince(claim.createdAt, now) >= ATTENTION_DAYS
   );
 }

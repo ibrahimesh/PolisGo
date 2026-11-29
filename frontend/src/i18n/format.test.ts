@@ -28,12 +28,11 @@ describe('formatIsoDate', () => {
 });
 
 describe('formatDateTime', () => {
-  it('adds the local time to the date', () => {
-    const local = new Date('2026-11-18T10:05:00Z');
-    const pad = (n: number) => String(n).padStart(2, '0');
-    expect(formatDateTime('ru', '2026-11-18T10:05:00Z')).toBe(
-      `${pad(local.getDate())}.${pad(local.getMonth() + 1)}.${local.getFullYear()}, ${pad(local.getHours())}:${pad(local.getMinutes())}`,
-    );
+  it('shows Baku date and time, whatever zone the viewer is in', () => {
+    expect(formatDateTime('ru', '2026-11-18T10:05:00Z')).toBe('18.11.2026, 14:05');
+    expect(formatDateTime('en', '2026-11-25T21:30:00Z')).toBe('26 Nov 2026, 01:30');
+    expect(formatDateTime('az', '2026-11-25T23:59:00Z')).toBe('26.11.2026, 03:59');
+    expect(formatDateTime('en', '2026-11-26T00:01:00Z')).toBe('26 Nov 2026, 04:01');
   });
 
   // The API sends UTC without a "Z"; it was shown as if it were local time.
