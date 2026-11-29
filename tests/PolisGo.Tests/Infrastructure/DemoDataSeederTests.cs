@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using PolisGo.Application.Diagnostics;
 using PolisGo.Application.Pricing;
 using PolisGo.Domain.Enums;
 using PolisGo.Infrastructure.Auth;
@@ -38,6 +39,9 @@ public class DemoDataSeederTests
     [InlineData("Production")]
     [InlineData("Staging")]
     [InlineData("prod")]
+    [InlineData("Testing")]
+    [InlineData("Development-eu")]
+    [InlineData("")]
     public async Task Refused_outside_development(string environment)
     {
         using var fixture = new SqliteTestDb();
@@ -45,8 +49,59 @@ public class DemoDataSeederTests
 
         var result = await Seed(fixture, config, environment);
 
-        Assert.NotEqual(DemoSeedResult.Seeded, result);
-        Assert.False(await fixture.Db.Users.AnyAsync(u => u.Email.EndsWith(DemoDataSeeder.Domain)));
+        Assert.Equal(DemoSeedResult.RefusedOutsideDevelopment, result);
+        await AssertNothingSeeded(fixture);
+    }
+
+    // Development alone isn't enough, and neither is the flag without it.
+    [Fact]
+    public async Task Nothing_is_seeded_in_development_without_the_flag()
+    {
+        using var fixture = new SqliteTestDb();
+
+        foreach (var flag in new[] { null, "false", "" })
+        {
+            var settings = new List<(string, string)> { ("Demo:Password", "Configured-Passw0rd") };
+            if (!string.IsNullOrEmpty(flag)) settings.Add(("Demo:SeedData", flag));
+            Assert.Equal(DemoSeedResult.Disabled, await Seed(fixture, Config([.. settings])));
+        }
+        await AssertNothingSeeded(fixture);
+    }
+
+    private static async Task AssertNothingSeeded(SqliteTestDb fixture)
+    {
+        Assert.False(await fixture.Db.Users.AnyAsync());
+        Assert.False(await fixture.Db.Customers.AnyAsync());
+        Assert.False(await fixture.Db.Policies.AnyAsync());
+        Assert.False(await fixture.Db.Claims.AnyAsync());
+        Assert.False(await fixture.Db.ErrorGroups.AnyAsync());
+        Assert.False(await fixture.Db.ErrorOccurrences.AnyAsync());
+        Assert.False(await fixture.Db.ErrorHourlyCounts.AnyAsync());
+    }
+
+    // The Reference is the trace id's first 8 characters: an index after
+    // them gave every occurrence of a demo group the same code.
+    [Fact]
+    public async Task Every_demo_error_occurrence_has_its_own_reference()
+    {
+        using var fixture = new SqliteTestDb();
+        var config = Config(("Demo:SeedData", "true"), ("Demo:Password", "Configured-Passw0rd"));
+        await Seed(fixture, config);
+
+        var occurrences = await fixture.Db.ErrorOccurrences.AsNoTracking().ToListAsync();
+
+        Assert.True(occurrences.Count > 4);
+        Assert.Equal(occurrences.Count, occurrences.Select(o => o.TraceId).Distinct().Count());
+        Assert.Equal(occurrences.Count, occurrences.Select(o => o.ReferenceCode).Distinct().Count());
+        Assert.All(occurrences, o =>
+        {
+            // Still a well-formed trace id, and still marked as demo.
+            Assert.Equal(o.TraceId, ErrorReference.TraceIdOf(o.TraceId));
+            Assert.StartsWith("DE50", o.ReferenceCode);
+            Assert.StartsWith("[Demo]", o.Message);
+            Assert.Equal("Demo", o.Environment);
+            Assert.Equal("demo", o.AppVersion);
+        });
     }
 
     [Fact]
@@ -104,7 +159,7 @@ public class DemoDataSeederTests
             Assert.All(g.Occurrences, o =>
             {
                 Assert.Equal("Demo", o.Environment);
-                Assert.StartsWith("de5000", o.TraceId);
+                Assert.StartsWith("de50", o.TraceId);
                 Assert.Equal(o.TraceId[..8].ToUpperInvariant(), o.ReferenceCode);
                 Assert.True(o.OccurredAt <= Clock.Now.UtcDateTime);
             });

@@ -245,7 +245,10 @@ every change in this repo.
   (required, no built-in value: `MissingPassword` otherwise), never the admin
   secret. Keep its history
   consistent with the entities' rules (dates inside cover, a row per
-  transition) and extend `DemoDataSeederTests` with it.
+  transition) and extend `DemoDataSeederTests` with it. Demo errors are marked
+  as such (title, fingerprint, environment, `de50…` trace ids), and what makes
+  an occurrence unique sits in the trace id's first 8 characters, because
+  that is its Reference.
 
 ## Migrations
 

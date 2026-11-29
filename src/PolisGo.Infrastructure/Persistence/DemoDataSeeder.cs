@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using PolisGo.Application.Abstractions;
 using PolisGo.Application.Common;
+using PolisGo.Application.Diagnostics;
 using PolisGo.Application.Pricing;
 using PolisGo.Domain.Entities;
 using PolisGo.Domain.Enums;
@@ -180,7 +181,8 @@ public static class DemoDataSeeder
 
         // A few error groups so the System section isn't empty in a demo.
         // Clearly synthetic: "[Demo]" titles, "demo-" fingerprints (never a
-        // real SHA-256), environment "Demo", trace ids starting "de5000".
+        // real SHA-256), environment "Demo", trace ids "de50" + group + occurrence:
+        // all within the 8 characters a Reference is, so each has its own.
         private void AddDemoErrors()
         {
             var adjuster = _staff["adjuster1"].Id;
@@ -230,14 +232,14 @@ public static class DemoDataSeeder
             db.ErrorGroups.Add(group);
             for (var i = 0; i < Math.Min(3, count); i++)
             {
-                var traceId = $"de5000{n:00}{i:00}" + Guid.NewGuid().ToString("N")[..22];
+                var traceId = $"de50{n:x2}{i:x2}" + Guid.NewGuid().ToString("N")[..24];
                 db.ErrorOccurrences.Add(new ErrorOccurrence
                 {
                     Id = Guid.NewGuid(),
                     ErrorGroupId = group.Id,
                     OccurredAt = last.AddHours(-i * 5),
                     TraceId = traceId,
-                    ReferenceCode = traceId[..8].ToUpperInvariant(),
+                    ReferenceCode = ErrorReference.CodeOf(traceId),
                     HttpStatus = status,
                     HttpMethod = source == ErrorSource.Backend ? endpoint.Split(' ')[0] : null,
                     RouteTemplate = source == ErrorSource.Backend ? endpoint.Split(' ')[1] : null,

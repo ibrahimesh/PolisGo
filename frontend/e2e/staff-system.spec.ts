@@ -157,6 +157,35 @@ test('the errors list finds a Reference, says when nothing matches, and fits a p
   await expect(page).not.toHaveURL(/q=/);
 });
 
+// Every occurrence of a demo group used to show the same code, so pasting it
+// could only ever find one of them (docker-compose.demo.yml seeds them).
+test('each demo error occurrence has its own Reference', async ({ page }) => {
+  const session = await signedInAdmin(page);
+  const headers = { Authorization: `Bearer ${session.token}` };
+  const list = await page.request.get(`${API_URL}/api/admin/errors`, {
+    headers,
+    params: { search: '[Demo] Payment gateway' },
+  });
+  const { items } = (await list.json()) as { items: { id: string }[] };
+  expect(items).toHaveLength(1);
+  await page.goto(`/app/admin/system/errors/${items[0]?.id ?? ''}`);
+  const occurrences = page.getByTestId('error-occurrence');
+  await expect(occurrences).toHaveCount(3);
+  const codes = (await occurrences.allTextContents()).map((t) => /DE50[0-9A-F]{4}/.exec(t)?.[0]);
+  expect(new Set(codes).size, codes.join(', ')).toBe(3);
+
+  // Each code finds its own occurrence.
+  for (const code of codes) {
+    const found = await page.request.get(`${API_URL}/api/admin/errors/lookup`, {
+      headers,
+      params: { reference: code ?? '' },
+    });
+    expect(found.status()).toBe(200);
+    const { occurrence } = (await found.json()) as { occurrence: { traceId: string } };
+    expect(occurrence.traceId.slice(0, 8).toUpperCase()).toBe(code);
+  }
+});
+
 for (const theme of ['dark', 'light'] as const) {
   test(`the System pages pass axe (${theme})`, async ({ page }) => {
     const session = await signedInAdmin(page, theme);
