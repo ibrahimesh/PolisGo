@@ -429,8 +429,8 @@ address registers hundreds of test users), from the repository root:
 docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.e2e.yml up --build
 ```
 
-**447 frontend unit tests** (Vitest) and **269 end-to-end tests** (Playwright +
-axe-core: 175 at 1440px, plus the 94 cabinet and staff tests again at 390px) against the
+**447 frontend unit tests** (Vitest) and **272 end-to-end tests** (Playwright +
+axe-core: 178 at 1440px, plus the 94 cabinet and staff tests again at 390px) against the
 real API — the e2e suite needs the Docker stack on `:8080`. They cover
 sign-up and sign-in, buying a policy end to end, the certificate download,
 renewal, filing a claim with photos, withdrawing it, the claim timeline after

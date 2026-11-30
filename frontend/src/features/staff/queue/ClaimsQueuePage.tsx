@@ -92,7 +92,7 @@ export function ClaimsQueuePage() {
         className={cx(
           'grid gap-4 md:grid-cols-2',
           state.view === 'all'
-            ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]'
+            ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_repeat(2,minmax(0,0.9fr))]'
             : 'xl:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]',
         )}
       >
@@ -316,7 +316,9 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
               <Td>
                 <Link
                   to={`/app/claims/${claim.id}`}
-                  className="font-medium whitespace-nowrap underline decoration-line-strong underline-offset-4 hover:decoration-current"
+                  // Below xl the code may break at its hyphens: dates, amounts and
+                  // statuses stay whole, so this column and the name give way.
+                  className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-current xl:whitespace-nowrap"
                 >
                   {claim.claimNumber}
                 </Link>
@@ -325,8 +327,8 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
                 </span>
               </Td>
               <Td>
-                <span className="block break-words">{claim.customerName}</span>
-                <span className="block text-sm text-muted">
+                <span className="block min-w-24 wrap-anywhere">{claim.customerName}</span>
+                <span className="block text-sm wrap-anywhere text-muted">
                   {claim.assignedAdjusterName ?? t('staff.queue.unassigned')}
                 </span>
               </Td>
@@ -374,7 +376,7 @@ function QueueCards({ items }: { items: readonly ClaimResponse[] }) {
             </Link>
             <ClaimStatusBadge status={claim.status} />
           </div>
-          <p className="break-words">{claim.customerName}</p>
+          <p className="wrap-anywhere">{claim.customerName}</p>
           <p className="text-sm text-muted">
             {product.name(claim.policyTypeCode)} · {claim.policyNumber} ·{' '}
             {claim.assignedAdjusterName ?? t('staff.queue.unassigned')}

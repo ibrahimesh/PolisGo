@@ -72,6 +72,7 @@ async function expectNothingClipped(page: Page, label: string) {
       const style = getComputedStyle(el);
       if (!context) return 0;
       context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      context.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
       return context.measureText(text).width;
     };
     const room = (el: HTMLElement) => {
@@ -112,7 +113,9 @@ async function expectNothingClipped(page: Page, label: string) {
     }
     for (const table of document.querySelectorAll('main table')) {
       const box = table.parentElement;
-      if (box && box.scrollWidth > box.clientWidth) found.push('the table scrolls sideways');
+      if (box && box.scrollWidth > box.clientWidth) {
+        found.push(`the table scrolls sideways (${box.scrollWidth} > ${box.clientWidth})`);
+      }
     }
     return found;
   });
@@ -120,7 +123,74 @@ async function expectNothingClipped(page: Page, label: string) {
   await expectNoHorizontalScroll(page);
 }
 
+// The widest rows the product allows, in every status: random claim numbers,
+// amounts and names decide how wide a real page is, so a run that happens to
+// draw narrow ones proves nothing.
+async function widenRows(page: Page) {
+  await page.route(
+    (url) => url.pathname === '/api/claims',
+    async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { items: Record<string, unknown>[] };
+      const statuses = ['Submitted', 'UnderReview', 'Approved', 'Rejected', 'Paid', 'Withdrawn'];
+      body.items = body.items.map((item, i) => {
+        const status = statuses[i % statuses.length];
+        return {
+          ...item,
+          status,
+          claimNumber: 'CL-2026-WWWWWWWW',
+          policyNumber: 'PG-2026-WWWWWWWW',
+          claimedAmount: 50_000,
+          approvedAmount: i % statuses.length < 2 ? null : 50_000,
+          customerName:
+            i % 2 ? 'Məhəmmədhüseyn Əbdürrəhmanzadəoğlu' : `Wm ${'Шахмамедова'.repeat(4)}`,
+          assignedAdjusterName: 'Məhəmmədhüseyn Əbdürrəhmanzadəoğlu',
+          createdAt: i % 2 ? '2026-09-28T10:00:00' : '2025-09-28T10:00:00',
+        };
+      });
+      await route.fulfill({ response, json: body });
+    },
+  );
+}
+
+// Fonts differ between Windows, Linux and a fallback: 5% of the font size per
+// letter makes every text some 10% wider, so nothing fits by a pixel.
+async function widenText(page: Page) {
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent = 'main * { letter-spacing: 0.05em !important; }';
+      document.head.append(style);
+    });
+  });
+}
+
 test.describe('Claims queue layout', () => {
+  for (const lang of LANGS) {
+    test(`the widest rows fit with room for a wider font in ${lang}`, async ({ page }) => {
+      test.slow();
+      const admin = await (await adminApi(page)).createStaff('Admin');
+      await seedPreferences(page, { lang });
+      await openSession(page, admin.session);
+      await widenRows(page);
+      await widenText(page);
+      for (const width of [...WIDTHS, 768]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const view of ['all', 'waiting']) {
+          await page.goto(`/app/claims?view=${view}`);
+          await expect(
+            page
+              .getByText(/WWWWWWWW/)
+              .locator('visible=true')
+              .first(),
+          ).toBeVisible();
+          await waitForSettled(page);
+          await expectNothingClipped(page, `${lang} ${width} ${view} widest`);
+        }
+      }
+    });
+  }
+
   for (const lang of LANGS) {
     test(`nothing in the claims queue is clipped in ${lang}`, async ({ page }) => {
       test.slow();
