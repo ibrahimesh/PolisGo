@@ -34,6 +34,15 @@ export default tseslint.config(
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
       '@typescript-eslint/consistent-type-imports': 'error',
+      // createdAt.slice(0, 10) is the UTC date: yesterday until 04:00 in Baku.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name='slice'][callee.object.property.name=/At$/]",
+          message: 'A timestamp is UTC: use bakuDay() or format.day() for its date (ADR-003).',
+        },
+      ],
     },
   },
   {

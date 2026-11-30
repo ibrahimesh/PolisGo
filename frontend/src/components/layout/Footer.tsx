@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { healthApi } from '../../api/endpoints';
 import { isApiError } from '../../api/errors';
 import { useAuth } from '../../auth/AuthContext';
+import { todayIso } from '../../lib/dates';
 import { useSettings } from '../../settings/SettingsProvider';
 import { cx } from '../ui/cx';
 import { SettingsIcon } from '../ui/icons';
@@ -122,7 +123,7 @@ export function Footer() {
             <SettingsIcon />
             {t('settings.open')}
           </button>
-          <p>{t('footer.copyright', { year: new Date().getFullYear() })}</p>
+          <p>{t('footer.copyright', { year: todayIso().slice(0, 4) })}</p>
         </div>
       </div>
     </footer>

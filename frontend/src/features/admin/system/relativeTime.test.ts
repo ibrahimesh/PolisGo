@@ -16,6 +16,15 @@ describe('relativeTime', () => {
     expect(relativeTime(ago(2 * 86_400_000), now, i18n.t)).toBe('2 days ago');
   });
 
+  // 30 hours earlier is 2 Baku days earlier when a midnight and a bit more
+  // lie in between (23:00 on the 24th to 05:00 on the 26th in Baku).
+  it('counts Baku days from a day on', () => {
+    const clock = Date.parse('2026-11-26T01:00:00Z');
+    expect(relativeTime('2026-11-24T19:00:00', clock, i18n.t)).toBe('2 days ago');
+    expect(relativeTime('2026-11-25T02:00:00', clock, i18n.t)).toBe('23 h ago');
+    expect(relativeTime('2026-11-24T22:00:00', clock, i18n.t)).toBe('1 day ago');
+  });
+
   it('uses Russian plural forms', async () => {
     await i18n.changeLanguage('ru');
     expect(relativeTime(ago(5 * 86_400_000), now, i18n.t)).toBe('5 дней назад');

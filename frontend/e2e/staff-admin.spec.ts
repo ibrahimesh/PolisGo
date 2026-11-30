@@ -12,6 +12,7 @@ import {
   registerSession,
   seedPreferences,
   staffApi,
+  waitForSettled,
 } from './helpers';
 
 // The admin panel against the real API: the dashboard on demo data, staff
@@ -58,6 +59,32 @@ test.describe('Admin panel', () => {
     await expect(chart.locator('[aria-live="polite"]')).not.toHaveText('');
     await expectNoHorizontalScroll(page);
   });
+
+  // "23.8175 days" came from a four-decimal format meant for pricing factors.
+  for (const [lang, units] of [
+    ['en', /^(minutes?|hours?|days?)$/],
+    ['ru', /^(минут[аы]?|час(а|ов)?|день|дня|дней)$/],
+    ['az', /^(dəqiqə|saat|gün)$/],
+  ] as const) {
+    test(`every dashboard figure is rounded for reading in ${lang}`, async ({ page }) => {
+      const admin = await (await adminApi(page)).createStaff('Admin');
+      await seedPreferences(page, { lang, theme: 'dark' });
+      await openSession(page, admin.session);
+      // The demo history has decided claims over two years.
+      await page.goto('/app?range=24m');
+      const tiles = page.locator('section[aria-labelledby="dashboard-totals"] dd');
+      await expect(tiles).toHaveCount(6);
+      // After the count-up.
+      await waitForSettled(page);
+      const figures = (await tiles.allTextContents()).map((text) => text.replace(/\s/g, ' '));
+      const [policies, premium, claims, decided, resolution, paid] = figures;
+      for (const count of [policies, claims, decided]) expect(count).toMatch(/^[\d., ]+$/);
+      for (const money of [premium, paid]) expect(money).toMatch(/^[\d., ]*\d[.,]\d{2} AZN$/);
+      const [, value, unit] = /^(\S+) (\p{L}+)$/u.exec(resolution) ?? [];
+      expect(value, resolution).toMatch(/^\d+([.,]\d)?$/);
+      expect(unit, resolution).toMatch(units);
+    });
+  }
 
   test('creates a staff member, then deactivating them refuses their sign-in', async ({ page }) => {
     await signedInAdmin(page);

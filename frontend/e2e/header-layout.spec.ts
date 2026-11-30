@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { openSession, registerSession, seedPreferences } from './helpers';
+import {
+  adminApi,
+  expectNoHorizontalScroll,
+  openSession,
+  registerSession,
+  seedPreferences,
+  waitForSettled,
+} from './helpers';
 
 // 390 is the phone layout: the search button shrinks to its icon there.
 const WIDTHS = [390, 1024, 1280, 1366, 1440] as const;
@@ -54,6 +61,86 @@ async function expectSingleLineHeader(page: Page, label: string) {
   });
   expect(report, label).toEqual({ multiLine: [], overlaps: [], outside: [], height: 65 });
 }
+
+// Nothing a list page writes is cut off: the filters hold their longest text
+// (every option, the placeholder), no label, date, badge or cell overflows its
+// box, and neither the table nor the page scrolls sideways.
+async function expectNothingClipped(page: Page, label: string) {
+  const clipped = await page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d');
+    const width = (el: HTMLElement, text: string) => {
+      const style = getComputedStyle(el);
+      if (!context) return 0;
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      return context.measureText(text).width;
+    };
+    const room = (el: HTMLElement) => {
+      const style = getComputedStyle(el);
+      const inset = [
+        style.paddingLeft,
+        style.paddingRight,
+        style.borderLeftWidth,
+        style.borderRightWidth,
+      ]
+        .map(Number.parseFloat)
+        .reduce((sum, value) => sum + value, 0);
+      // A search box keeps about 24px for its clear button.
+      const clear = el instanceof HTMLInputElement && el.type === 'search' ? 24 : 0;
+      return el.getBoundingClientRect().width - inset - clear;
+    };
+    const found: string[] = [];
+    for (const el of document.querySelectorAll<HTMLInputElement>(
+      'main form[role="search"] input',
+    )) {
+      const text = el.value || el.placeholder;
+      if (width(el, text) > room(el)) found.push(`field: ${text}`);
+    }
+    for (const el of document.querySelectorAll<HTMLSelectElement>(
+      'main form[role="search"] select',
+    )) {
+      for (const option of el.options) {
+        if (width(el, option.text) > room(el)) found.push(`option: ${option.text}`);
+      }
+    }
+    for (const el of document.querySelectorAll<HTMLElement>(
+      'main label, main th, main td, main td *, main li *, main a',
+    )) {
+      const inline = getComputedStyle(el).display === 'inline' || el.closest('.sr-only');
+      if (!inline && el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1) {
+        found.push(`${el.tagName}: ${el.textContent.slice(0, 60)}`);
+      }
+    }
+    for (const table of document.querySelectorAll('main table')) {
+      const box = table.parentElement;
+      if (box && box.scrollWidth > box.clientWidth) found.push('the table scrolls sideways');
+    }
+    return found;
+  });
+  expect(clipped, label).toEqual([]);
+  await expectNoHorizontalScroll(page);
+}
+
+test.describe('Claims queue layout', () => {
+  for (const lang of LANGS) {
+    test(`nothing in the claims queue is clipped in ${lang}`, async ({ page }) => {
+      test.slow();
+      const admin = await (await adminApi(page)).createStaff('Admin');
+      await seedPreferences(page, { lang });
+      await openSession(page, admin.session);
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const view of ['all', 'waiting']) {
+          // Oldest first: the demo claims, one in every status.
+          await page.goto(`/app/claims?view=${view}`);
+          await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+          await waitForSettled(page);
+          await expectNothingClipped(page, `${lang} ${width} ${view}`);
+          await expectSingleLineHeader(page, `${lang} ${width} ${view}`);
+        }
+      }
+    });
+  }
+});
 
 test.describe('Header layout', () => {
   for (const lang of LANGS) {

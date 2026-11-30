@@ -1,4 +1,14 @@
-import { addDays, endDateFor, termMonths } from './policyDates';
+import { addDays, endDateFor, isPayableDraft, termMonths } from './policyDates';
+
+// The API refuses payment from the start date on (DraftStartPassed).
+describe('isPayableDraft', () => {
+  it('ends the day before cover starts', () => {
+    const draft = { status: 'Draft' as const, startDate: '2026-11-26' };
+    expect(isPayableDraft(draft, '2026-11-25')).toBe(true);
+    expect(isPayableDraft(draft, '2026-11-26')).toBe(false);
+    expect(isPayableDraft({ ...draft, status: 'Active' }, '2026-11-25')).toBe(false);
+  });
+});
 
 describe('termMonths', () => {
   it.each([

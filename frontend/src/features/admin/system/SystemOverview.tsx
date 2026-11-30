@@ -8,7 +8,7 @@ import { cx } from '../../../components/ui/cx';
 import { ErrorNotice } from '../../../components/ui/ErrorNotice';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { useFormatters } from '../../../i18n/format';
-import { parseApiTime, todayIso } from '../../../lib/dates';
+import { bakuDay, bakuParts, parseApiTime } from '../../../lib/dates';
 import { CountUp } from '../../../motion/CountUp';
 import { BarChart } from '../dashboard/BarChart';
 import type { BarDatum } from '../dashboard/BarChart';
@@ -111,7 +111,8 @@ function HealthTiles({ health }: { health: SystemHealthResponse }) {
   const format = useFormatters();
   const db = health.database;
   const pending = db.pendingMigrations.length;
-  const bakuTime = health.serverTimeBaku.replace('T', ' ').slice(0, 16);
+  // Already Baku wall time: only its format is the reader's.
+  const bakuTime = `${format.date(health.serverTimeBaku)}, ${health.serverTimeBaku.slice(11, 16)}`;
   return (
     <TileGrid>
       <Tile
@@ -227,12 +228,10 @@ function ErrorsSection() {
 function Summary({ data }: { data: ErrorSummaryResponse }) {
   const { t } = useTranslation();
   const format = useFormatters();
-  const now = Date.parse(data.generatedAt);
-  const pad = (n: number) => String(n).padStart(2, '0');
+  const now = parseApiTime(data.generatedAt).getTime();
 
   const hourly: BarDatum[] = data.lastDay.map((bucket) => {
-    const start = parseApiTime(bucket.start);
-    const hour = `${pad(start.getHours())}:00`;
+    const hour = bakuParts(parseApiTime(bucket.start)).time;
     return {
       key: bucket.start,
       label: hour,
@@ -242,7 +241,7 @@ function Summary({ data }: { data: ErrorSummaryResponse }) {
   });
   const daily: BarDatum[] = data.lastWeek.map((bucket) => {
     // The bucket starts at Baku midnight: its Baku date is the day.
-    const day = todayIso(parseApiTime(bucket.start));
+    const day = bakuDay(bucket.start);
     return {
       key: bucket.start,
       // "24 Nov" or "24.11": the year is in the full label.

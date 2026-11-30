@@ -118,8 +118,8 @@ public class AdminStatsServiceTests : IDisposable
         var now = Now.UtcDateTime;
         var current = data.Policy(customer, vehicle, createdAt: now.AddDays(-1));
         data.Policy(customer, vehicle, createdAt: now.AddDays(-2));
-        data.Policy(customer, vehicle, createdAt: new DateTime(2025, 12, 1, 0, 0, 0, DateTimeKind.Utc)); // first day of window
-        data.Policy(customer, vehicle, createdAt: new DateTime(2025, 11, 30, 23, 59, 0, DateTimeKind.Utc)); // just outside
+        data.Policy(customer, vehicle, createdAt: new DateTime(2025, 11, 30, 20, 0, 0, DateTimeKind.Utc)); // 1 December, 00:00 in Baku: the window's first instant
+        data.Policy(customer, vehicle, createdAt: new DateTime(2025, 11, 30, 19, 59, 0, DateTimeKind.Utc)); // 30 November in Baku: just outside
         data.Claim(current, createdAt: new DateTime(2026, 3, 10, 0, 0, 0, DateTimeKind.Utc));
 
         var stats = await NewSut().GetAsync();

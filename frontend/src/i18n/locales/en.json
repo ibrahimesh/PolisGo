@@ -1218,23 +1218,29 @@
       },
       "filters": "Search and sort the queue",
       "search": "Search",
-      "searchPlaceholder": "Claim or policy number, customer name",
+      "searchPlaceholder": "Claim, policy or customer",
       "sort": {
-        "oldest": "Waiting longest first",
+        "oldest": "Oldest first",
         "newest": "Newest first",
         "amountHigh": "Amount: high to low",
         "amountLow": "Amount: low to high",
         "incidentLatest": "Incident: latest first",
         "number": "Claim number"
       },
-      "caption": "Claims in the queue, with customer, amount, age and status",
+      "caption": "Claims in the queue, with customer, amount, dates and status",
       "columns": {
         "customer": "Customer",
-        "age": "Waiting"
+        "filed": "Filed"
       },
       "ageDays_zero": "Today",
       "ageDays_one": "{{count}} day",
       "ageDays_other": "{{count}} days",
+      "closed": {
+        "Approved": "Approved {{date}}",
+        "Rejected": "Rejected {{date}}",
+        "Paid": "Paid out {{date}}",
+        "Withdrawn": "Withdrawn {{date}}"
+      },
       "overdue": "waiting a week or more",
       "unassigned": "Not taken yet",
       "noMatchTitle": "No claims match",
@@ -1607,8 +1613,14 @@
         "resolution": "Average time to decide",
         "paid": "Paid out on claims"
       },
-      "hours": "{{value}} hours",
-      "days": "{{value}} days",
+      "duration": {
+        "minutes_one": "{{value}} minute",
+        "minutes_other": "{{value}} minutes",
+        "hours_one": "{{value}} hour",
+        "hours_other": "{{value}} hours",
+        "days_one": "{{value}} day",
+        "days_other": "{{value}} days"
+      },
       "trends": "Month by month",
       "charts": {
         "premium": "Premium written by month, AZN",

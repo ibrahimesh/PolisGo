@@ -98,7 +98,7 @@ function Detail({ customer, back }: { customer: CustomerDetailResponse; back: Re
         before={back}
         title={customer.fullName}
         description={t('staff.customers.since', {
-          date: format.date(customer.createdAt.slice(0, 10)),
+          date: format.day(customer.createdAt),
         })}
         actions={
           canSell ? (

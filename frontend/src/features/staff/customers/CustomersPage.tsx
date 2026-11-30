@@ -227,9 +227,7 @@ function CustomerTable({
               {showAgent ? (
                 <Td className="text-sm">{customer.agentName ?? t('admin.customers.unassigned')}</Td>
               ) : (
-                <Td className="text-sm whitespace-nowrap">
-                  {format.date(customer.createdAt.slice(0, 10))}
-                </Td>
+                <Td className="text-sm whitespace-nowrap">{format.day(customer.createdAt)}</Td>
               )}
             </Tr>
           ))}

@@ -150,10 +150,15 @@ every change in this repo.
 - **Business dates are Baku dates.** "Today", start/end, incident, birth and
   licence dates come from `BusinessCalendar.Today(clock)` (`Asia/Baku`, with
   the injected `TimeProvider`), never `DateTime.UtcNow.Date`; the SPA's
-  `todayIso()` matches. Timestamps (`CreatedAt`, `PaidAt`, history) stay UTC;
-  the admin dashboard and audit day filters are Baku days
-  (`BusinessCalendar.StartOfDayUtc`), and the dashboard's monthly buckets
-  group by the timestamps' UTC month. The API logs the zone at
+  `todayIso()` matches. Timestamps (`CreatedAt`, `PaidAt`, history) stay UTC instants,
+  and turning one into a day has one rule (ADR-003): the calendar day in
+  Baku. Server: day filters through `BusinessCalendar.StartOfDayUtc`, "last
+  N days" through `WindowStartUtc`, month buckets on
+  `column.AddHours(BusinessCalendar.UtcOffsetHours)`, `DateOfUtc` for one
+  value; never `timestamp.Date`/`.Year`/`.Month`. Durations (24-hour
+  windows, retention, token lifetimes) stay elapsed time. Test around 20:00
+  UTC (Baku midnight) and 00:00 UTC with a `FakeClock` (`ApiFactory.Clock`
+  pins it for HTTP tests). The API logs the zone at
   startup and refuses to start without time zone data (the aspnet image
   ships `tzdata`).
 - **Cover starts tomorrow at the earliest** (`StartDateTooEarly`), and a
@@ -240,7 +245,10 @@ every change in this repo.
   (required, no built-in value: `MissingPassword` otherwise), never the admin
   secret. Keep its history
   consistent with the entities' rules (dates inside cover, a row per
-  transition) and extend `DemoDataSeederTests` with it.
+  transition) and extend `DemoDataSeederTests` with it. Demo errors are marked
+  as such (title, fingerprint, environment, `de50…` trace ids), and what makes
+  an occurrence unique sits in the trace id's first 8 characters, because
+  that is its Reference.
 
 ## Migrations
 
@@ -327,7 +335,13 @@ React Router, TanStack Query, React Hook Form + Zod, react-i18next.
   unless a test sets `localStorage['polisgo.e2e.reporter']='on'`. A 5xx with
   a server trace id is not reported again (the API has it).
 - API timestamps are UTC without a "Z" (EF reads them back without a kind):
-  parse them with `parseApiTime` (`lib/dates`), never `new Date(iso)`.
+  parse them with `parseApiTime` (`lib/dates`), never `new Date(iso)`. Their
+  day is `bakuDay` / `format.day`, an age is `daysSince(timestamp, now)` with
+  `now` from `useNow()`, date-times (`format.dateTime`) are Baku time; never
+  `createdAt.slice(0, 10)` (ESLint refuses it). A claim has an age only while
+  it is Submitted or UnderReview; `claimTiming` gives that or the closing day,
+  and is the only place that decides. E2E: `page.clock` near
+  midnight, with `fileClaimAt` (`staff-baku-dates.spec.ts`).
 - The audit log's Actor filter is `ActorCombobox` (an editable combobox
   over the server staff search), kept visibly different from the page's
   one free-text search. List pages that sync filters to the URL build each
@@ -383,7 +397,11 @@ React Router, TanStack Query, React Hook Form + Zod, react-i18next.
   under "More" until xl), the compact search button and the account area,
   with short names (`nav.short.*`) where a language needs them.
   `header-layout.spec.ts` checks one line per item at 1024–1440px in all
-  three languages (and 390px); run it after adding anything to a header.
+  three languages (and 390px); run it after adding anything to a header. It
+  also checks that nothing in the claims queue is clipped (placeholder, every
+  select option, dates, badges, names) and the table doesn't scroll sideways:
+  a filter bar's labels must fit at 1024px, so wrap it onto two rows rather
+  than squeeze five fields into one.
 - **The phone menu is modal while open** (`Header`): the rest of the shell
   is `inert`, Tab wraps inside the header, Escape returns focus to the
   toggle, and reaching lg closes it. Dialogs mount outside the shell.
@@ -460,7 +478,9 @@ React Router, TanStack Query, React Hook Form + Zod, react-i18next.
   are shown through `ErrorNotice`, whose Reference chip carries the server
   `traceId` (short code shown, full id in the tooltip and copied).
 - Format numbers with `useFormatters()`, not raw `Intl` — Chromium's ICU
-  lacks Azerbaijani separators and the helper fixes that.
+  lacks Azerbaijani separators and the helper fixes that. `factor` and
+  `factorPlain` (four decimals) are for pricing factors only; averages and
+  durations use `decimal` (one) with a plural unit (`decisionTime.ts`).
 - Check long RU/AZ strings on mobile (390px) before calling UI done.
 
 ### Testing

@@ -18,7 +18,7 @@ import { usePolicy } from '../cabinet/queries';
 import { CertificateButton } from '../certificate/CertificateButton';
 import { canDownloadCertificate } from '../certificate/rules';
 import { COVERAGE_BY_CODE, COVERAGE_ROWS } from '../landing/coverage';
-import { termMonths } from './policyDates';
+import { isPayableDraft, termMonths } from './policyDates';
 import { PolicyStatusBadge } from './PolicyStatusBadge';
 import { useProductName } from './useProductName';
 
@@ -90,7 +90,7 @@ function Detail({ detail, back }: { detail: PolicyDetailResponse; back: ReactNod
   const format = useFormatters();
   const product = useProductName();
   const { policy, vehicle } = detail;
-  const payable = policy.status === 'Draft' && policy.startDate >= todayIso();
+  const payable = isPayableDraft(policy);
   const certificate = canDownloadCertificate(detail);
 
   return (

@@ -129,3 +129,49 @@ per hour for new client groups, queue size, rate limits) are configuration.
 It is not an APM: no traces across services, no alerting. If the product
 outgrows it, the capture points (middleware, reporter) are where an
 OpenTelemetry exporter or a hosted service would plug in.
+
+---
+
+## ADR-003 — One rule for business dates: the calendar day in Baku
+
+**Context.** Cover and incident dates already used the Baku date, but other
+places derived a day in their own way. The claims queue sliced the UTC
+timestamp, so a claim filed at 01:30 in Baku showed yesterday's date, and
+its age was elapsed 24-hour spans: "Today" for a claim filed the evening
+before. The dashboards grouped months by the UTC month, "last 30 days"
+started at the same clock time 30 days ago, exports were named after the UTC
+day, and date-times were shown in the viewer's own zone, so one claim could
+show two different days on two pages.
+
+**Decision.** A timestamp is stored and sent as a UTC instant. Whenever it is
+turned into a *day*, that is the calendar day in Asia/Baku, through one
+helper per side and nothing else:
+
+- **Server, `BusinessCalendar`:** `Today`, `DateOf`/`DateOfUtc`,
+  `StartOfDayUtc` for ranges, `WindowStartUtc(clock, n)` for "the last n
+  days" (n whole Baku days, today included). Month buckets in SQL shift the
+  column by `UtcOffsetHours` before taking Year/Month, which both providers
+  translate; Azerbaijan has had no summer time since 2016 and a test fails if
+  the zone's rules change.
+- **SPA, `lib/dates.ts`:** `todayIso`, `bakuDay(timestamp)`,
+  `daysSince(timestamp, now)` (calendar days: yesterday is 1 even two minutes
+  ago), `bakuParts` for a clock time. `format.day` and `format.dateTime` are
+  built on them, so every viewer sees Baku dates and times. ESLint refuses
+  `somethingAt.slice(...)`.
+- **Pages that show an age** take `now` from `useNow()`, so one left open
+  past midnight counts the new day. A claim is *waiting*, with an age, only
+  without a decision (Submitted, UnderReview); Approved, Rejected, Paid and
+  Withdrawn show the Baku day of their last status change (`claimTiming`).
+
+Durations stay durations, measured in elapsed time: "5 min ago" and "3 h ago"
+(from a day on it counts Baku days), the 24-hour error window, token and cache
+lifetimes, retention and purge periods, and the average time to decide. CSV
+timestamps stay UTC and their column headers say so.
+
+**Consequences.** A list, its detail page, the dashboard bucket and the age
+beside them always agree on the day, whatever zone the server or the browser
+is in. Both sides test 21:30, 23:59 and 00:01 UTC and both sides of 20:00 UTC
+(Baku midnight); the buckets also run on SQL Server, and
+`e2e/staff-baku-dates.spec.ts` sets the browser's clock in a third zone. The
+constant SQL offset would misplace data from before 2016, which the product
+doesn't have.

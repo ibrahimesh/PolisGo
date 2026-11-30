@@ -19,7 +19,7 @@ import { Pagination } from '../../../components/ui/Pagination';
 import { Select } from '../../../components/ui/Select';
 import { Caption, Table, TBody, Td, Th, THead, Tr } from '../../../components/ui/Table';
 import { useFormatters } from '../../../i18n/format';
-import { useDebouncedValue } from '../../../lib/hooks';
+import { useDebouncedValue, useNow } from '../../../lib/hooks';
 import { ClaimStatusBadge } from '../../claims/ClaimStatusBadge';
 import { CLAIM_RULES } from '../../claims/claimRules';
 import { useProductName } from '../../policies/useProductName';
@@ -28,10 +28,9 @@ import { ListSkeleton } from '../ListSkeleton';
 import { useClaimQueue, useStaffOverview } from '../queries';
 import { exportFileName } from '../saveBlob';
 import {
-  ageInDays,
+  claimTiming,
   DEFAULT_QUEUE,
   hasQueueFilters,
-  needsAttention,
   QUEUE_PAGE_SIZE,
   QUEUE_SORTS,
   QUEUE_VIEWS,
@@ -88,26 +87,30 @@ export function ClaimsQueuePage() {
           event.preventDefault();
           update({ search: searchText });
         }}
+        // The search has a row of its own and the sort the widest column: five
+        // fields in one row clipped their own text, in every language, up to 1440.
         className={cx(
           'grid gap-4 md:grid-cols-2',
           state.view === 'all'
-            ? 'xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]'
-            : 'xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]',
+            ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]'
+            : 'xl:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]',
         )}
       >
-        <Input
-          label={t('staff.queue.search')}
-          type="search"
-          value={searchText}
-          maxLength={CLAIM_RULES.maxSearch}
-          placeholder={t('staff.queue.searchPlaceholder')}
-          onChange={(event) => setSearchText(event.target.value)}
-          trailing={
-            <span className="grid size-10 place-items-center text-muted" aria-hidden="true">
-              <SearchIcon />
-            </span>
-          }
-        />
+        <div className="col-span-full">
+          <Input
+            label={t('staff.queue.search')}
+            type="search"
+            value={searchText}
+            maxLength={CLAIM_RULES.maxSearch}
+            placeholder={t('staff.queue.searchPlaceholder')}
+            onChange={(event) => setSearchText(event.target.value)}
+            trailing={
+              <span className="grid size-10 place-items-center text-muted" aria-hidden="true">
+                <SearchIcon />
+              </span>
+            }
+          />
+        </div>
         {state.view === 'all' && (
           <Select
             label={t('claims.status')}
@@ -122,15 +125,17 @@ export function ClaimsQueuePage() {
             ]}
           />
         )}
-        <Select
-          label={t('claims.sort')}
-          value={state.sort}
-          onChange={(event) => update({ sort: event.target.value as QueueState['sort'] })}
-          options={QUEUE_SORTS.map((option) => ({
-            value: option.id,
-            label: t(`staff.queue.sort.${option.id}`),
-          }))}
-        />
+        <div className={state.view === 'all' ? undefined : 'md:col-span-2 xl:col-span-1'}>
+          <Select
+            label={t('claims.sort')}
+            value={state.sort}
+            onChange={(event) => update({ sort: event.target.value as QueueState['sort'] })}
+            options={QUEUE_SORTS.map((option) => ({
+              value: option.id,
+              label: t(`staff.queue.sort.${option.id}`),
+            }))}
+          />
+        </div>
         <DateFilterField
           id="queue-from"
           label={t('staff.queue.incidentFrom')}
@@ -263,11 +268,20 @@ function ViewNav({ state }: { state: QueueState }) {
   );
 }
 
-function Age({ claim }: { claim: ClaimResponse }) {
+// How long an open claim has waited, or the day a closed one was decided.
+function Timing({ claim, now }: { claim: ClaimResponse; now: Date }) {
   const { t } = useTranslation();
-  const days = ageInDays(claim.createdAt);
-  const label = t('staff.queue.ageDays', { count: days });
-  return needsAttention(claim) ? (
+  const format = useFormatters();
+  const timing = claimTiming(claim, now);
+  if (timing.kind === 'closed') {
+    return (
+      <span className="text-sm text-muted">
+        {t(`staff.queue.closed.${timing.status}`, { date: format.date(timing.day) })}
+      </span>
+    );
+  }
+  const label = t('staff.queue.ageDays', { count: timing.days });
+  return timing.attention ? (
     <Badge tone="warning">
       {label}
       <span className="sr-only">, {t('staff.queue.overdue')}</span>
@@ -281,6 +295,8 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
   const { t } = useTranslation();
   const format = useFormatters();
   const product = useProductName();
+  // Re-read every minute: a page left open past midnight counts the new day.
+  const now = new Date(useNow());
   return (
     <div className="hidden md:block">
       <Table>
@@ -290,7 +306,7 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
             <Th>{t('claims.columns.number')}</Th>
             <Th>{t('staff.queue.columns.customer')}</Th>
             <Th className="text-right">{t('claims.columns.amount')}</Th>
-            <Th>{t('staff.queue.columns.age')}</Th>
+            <Th>{t('staff.queue.columns.filed')}</Th>
             <Th>{t('claims.columns.status')}</Th>
           </Tr>
         </THead>
@@ -300,7 +316,7 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
               <Td>
                 <Link
                   to={`/app/claims/${claim.id}`}
-                  className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-current"
+                  className="font-medium whitespace-nowrap underline decoration-line-strong underline-offset-4 hover:decoration-current"
                 >
                   {claim.claimNumber}
                 </Link>
@@ -309,15 +325,13 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
                 </span>
               </Td>
               <Td>
-                <span className="block max-w-56 truncate" title={claim.customerName}>
-                  {claim.customerName}
-                </span>
+                <span className="block break-words">{claim.customerName}</span>
                 <span className="block text-sm text-muted">
                   {claim.assignedAdjusterName ?? t('staff.queue.unassigned')}
                 </span>
               </Td>
-              <Td className="text-right whitespace-nowrap">
-                {format.money(claim.claimedAmount)}
+              <Td className="text-right">
+                <span className="whitespace-nowrap">{format.money(claim.claimedAmount)}</span>
                 {claim.approvedAmount !== null && (
                   <span className="block text-sm text-muted">
                     {t('claims.approvedAmount', { amount: format.money(claim.approvedAmount) })}
@@ -325,10 +339,10 @@ function QueueTable({ items }: { items: readonly ClaimResponse[] }) {
                 )}
               </Td>
               <Td>
-                <Age claim={claim} />
-                <span className="block text-sm text-muted">
-                  {format.date(claim.createdAt.slice(0, 10))}
+                <span className="block text-sm whitespace-nowrap">
+                  {format.day(claim.createdAt)}
                 </span>
+                <Timing claim={claim} now={now} />
               </Td>
               <Td>
                 <ClaimStatusBadge status={claim.status} />
@@ -346,6 +360,7 @@ function QueueCards({ items }: { items: readonly ClaimResponse[] }) {
   const { t } = useTranslation();
   const format = useFormatters();
   const product = useProductName();
+  const now = new Date(useNow());
   return (
     <ul className="stagger divide-y divide-line border-y border-line md:hidden">
       {items.map((claim) => (
@@ -365,7 +380,7 @@ function QueueCards({ items }: { items: readonly ClaimResponse[] }) {
             {claim.assignedAdjusterName ?? t('staff.queue.unassigned')}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm tabular">
-            <Age claim={claim} />
+            <Timing claim={claim} now={now} />
             <span className="font-medium">{format.money(claim.claimedAmount)}</span>
           </div>
         </li>

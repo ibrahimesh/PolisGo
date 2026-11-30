@@ -1258,25 +1258,31 @@
       },
       "filters": "Поиск и сортировка очереди",
       "search": "Поиск",
-      "searchPlaceholder": "Номер убытка или полиса, имя клиента",
+      "searchPlaceholder": "Убыток, полис или клиент",
       "sort": {
-        "oldest": "Дольше всех ждут",
+        "oldest": "Сначала старые",
         "newest": "Сначала новые",
         "amountHigh": "Сумма: по убыванию",
         "amountLow": "Сумма: по возрастанию",
         "incidentLatest": "Событие: сначала последние",
         "number": "Номер убытка"
       },
-      "caption": "Убытки в очереди: клиент, сумма, срок ожидания и статус",
+      "caption": "Убытки в очереди: клиент, сумма, даты и статус",
       "columns": {
         "customer": "Клиент",
-        "age": "Ждёт"
+        "filed": "Заявлен"
       },
       "ageDays_zero": "Сегодня",
       "ageDays_one": "{{count}} день",
       "ageDays_few": "{{count}} дня",
       "ageDays_many": "{{count}} дней",
       "ageDays_other": "{{count}} дня",
+      "closed": {
+        "Approved": "Одобрен {{date}}",
+        "Rejected": "Отклонён {{date}}",
+        "Paid": "Выплачен {{date}}",
+        "Withdrawn": "Отозван {{date}}"
+      },
       "overdue": "ждёт неделю или дольше",
       "unassigned": "Ещё не взят",
       "noMatchTitle": "Ничего не найдено",
@@ -1665,8 +1671,20 @@
         "resolution": "Среднее время решения",
         "paid": "Выплачено по убыткам"
       },
-      "hours": "{{value}} ч",
-      "days": "{{value}} дн.",
+      "duration": {
+        "minutes_one": "{{value}} минута",
+        "minutes_few": "{{value}} минуты",
+        "minutes_many": "{{value}} минут",
+        "minutes_other": "{{value}} минуты",
+        "hours_one": "{{value}} час",
+        "hours_few": "{{value}} часа",
+        "hours_many": "{{value}} часов",
+        "hours_other": "{{value}} часа",
+        "days_one": "{{value}} день",
+        "days_few": "{{value}} дня",
+        "days_many": "{{value}} дней",
+        "days_other": "{{value}} дня"
+      },
       "trends": "По месяцам",
       "charts": {
         "premium": "Собранная премия по месяцам, AZN",

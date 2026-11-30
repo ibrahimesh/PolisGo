@@ -254,7 +254,9 @@ frontend/                  React SPA, Playwright e2e, DESIGN.md
   ([BusinessCalendar.cs](src/PolisGo.Application/Common/BusinessCalendar.cs),
   from the injected `TimeProvider`) and in the SPA (`todayIso`), not UTC:
   between 00:00 and 04:00 in Baku the UTC date is still yesterday. Timestamps
-  stay UTC; the API refuses to start without time zone data.
+  stay UTC; every day, age, "last N days" and month bucket taken from them is
+  Baku's (ADR-003 in `docs/DECISIONS.md`), and date-times show Baku time. The
+  API refuses to start without time zone data.
 - **Certificates rendered in the browser** with pdf-lib + fontkit (MIT) and
   the app's own fonts (OFL), so they come out in the user's language with no
   server-side translation. The code loads only on Download.
@@ -390,7 +392,7 @@ instead of `echo` — its redirect writes UTF-16, which Vite does not read.
 dotnet test PolisGo.slnx
 ```
 
-**741 backend tests** (xUnit; 11 of them need SQL Server): domain and service tests on SQLite in-memory
+**770 backend tests** (xUnit; 12 of them need SQL Server): domain and service tests on SQLite in-memory
 and HTTP tests via `WebApplicationFactory` (401/403/404 per role, JSON contract,
 and one client reading, paying, searching, uploading to or withdrawing
 another's policy or claim → 404; a client on every staff endpoint → 403, an
@@ -427,8 +429,8 @@ address registers hundreds of test users), from the repository root:
 docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.e2e.yml up --build
 ```
 
-**394 frontend unit tests** (Vitest) and **232 end-to-end tests** (Playwright +
-axe-core: 155 at 1440px, plus the 77 cabinet and staff tests again at 390px) against the
+**447 frontend unit tests** (Vitest) and **269 end-to-end tests** (Playwright +
+axe-core: 175 at 1440px, plus the 94 cabinet and staff tests again at 390px) against the
 real API — the e2e suite needs the Docker stack on `:8080`. They cover
 sign-up and sign-in, buying a policy end to end, the certificate download,
 renewal, filing a claim with photos, withdrawing it, the claim timeline after

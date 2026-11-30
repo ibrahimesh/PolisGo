@@ -14,6 +14,7 @@ import { isoToDisplay } from '../../../lib/dateInput';
 import { todayIso } from '../../../lib/dates';
 import { BarChart } from './BarChart';
 import type { BarDatum } from './BarChart';
+import { decisionTime } from './decisionTime';
 import {
   isValidCustomRange,
   MAX_RANGE_MONTHS,
@@ -196,12 +197,13 @@ function Dashboard({ data }: { data: AdminDashboardResponse }) {
       value: pick(m),
     }));
   const hours = data.totals.averageResolutionHours;
-  const resolution =
-    hours === null
-      ? '—'
-      : hours >= 48
-        ? t('admin.dashboard.days', { value: format.factorPlain(hours / 24) })
-        : t('admin.dashboard.hours', { value: format.factorPlain(hours) });
+  const time = hours === null ? null : decisionTime(hours);
+  const resolution = time
+    ? t(`admin.dashboard.duration.${time.unit}`, {
+        count: time.value,
+        value: format.decimal(time.value),
+      })
+    : '—';
 
   const tiles = [
     {
@@ -252,6 +254,8 @@ function Dashboard({ data }: { data: AdminDashboardResponse }) {
             data={series((m) => m.premiumWritten)}
             format={(v) => format.money(v)}
             axisFormat={(v) => format.integer(v)}
+            // Whole labels need whole gridlines: 2.5 AZN would read "3".
+            integer
           />
           <BarChart
             title={t('admin.dashboard.charts.policies')}
