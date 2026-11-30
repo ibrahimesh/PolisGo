@@ -401,7 +401,14 @@ React Router, TanStack Query, React Hook Form + Zod, react-i18next.
   also checks that nothing in the claims queue is clipped (placeholder, every
   select option, dates, badges, names) and the table doesn't scroll sideways:
   a filter bar's labels must fit at 1024px, so wrap it onto two rows rather
-  than squeeze five fields into one.
+  than squeeze five fields into one. The widest rows the product allows, with
+  wider letter spacing, must fit too: random data and the platform's fonts
+  decide a pixel-close layout, so never rely on one.
+- **Verify layout e2e checks on Linux before pushing**: Windows renders text
+  narrower. Run them in `mcr.microsoft.com/playwright:v<version>-noble` (the
+  `@playwright/test` version in `package-lock.json`) with Node 22, against a
+  compose stack of its own project name with the demo and e2e overrides, and
+  as part of the full suite: the other tests' rows are in the lists.
 - **The phone menu is modal while open** (`Header`): the rest of the shell
   is `inert`, Tab wraps inside the header, Escape returns focus to the
   toggle, and reaching lg closes it. Dialogs mount outside the shell.
